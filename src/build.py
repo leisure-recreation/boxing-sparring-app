@@ -7,7 +7,7 @@ def strip_node(src):
     return src
 js = "\n".join(strip_node((d / f).read_text(encoding='utf-8')) for f in ['core.js','store.js','flow.js','flow2.js','flow3.js','ui_core.js','ui_a.js','ui_b.js','ui_c.js','ui_d.js','ui_e.js','boot.js'])
 css = (d / 'style.css').read_text(encoding='utf-8')
-html = f"""<title>맞수</title>
+html = f"""<title>K-복서</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">

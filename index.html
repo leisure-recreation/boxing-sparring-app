@@ -1,4 +1,4 @@
-<title>맞수</title>
+<title>K-복서</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
@@ -179,7 +179,7 @@ input[type=range] { width: 100%; accent-color: var(--red); }
 </style>
 <div class="app" id="app"></div>
 <script>
-/* 맞수 — 스파링 매칭 서비스 코어 로직 (화면과 분리, node에서 테스트 가능) */
+/* K-복서 — 스파링 매칭 서비스 코어 로직 (화면과 분리, node에서 테스트 가능) */
 const Core = (() => {
   const LEVELS = ['입문', '초급', '중급', '상급', '선수급'];
   const REGIONS = { '성동': ['성동', '중구', '광진', '동대문'], '중구': ['중구', '성동', '동대문'], '광진': ['광진', '성동', '동대문'], '동대문': ['동대문', '성동', '중구', '광진'] };
@@ -382,8 +382,8 @@ const Store = (() => {
       ],
       // 협약 협회와 함께 여는 연 2회 토너먼트(예시 일정). 결과는 협회 공식 기록으로 관리하고 앱의 스파링 기록·레벨에는 넣지 않는다
       tournaments: [
-        { id: 't1', title: '2027 상반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · 맞수 공동 운영', date: '2027-05-22', place: '구민체육관 (예시)', deadline: '2027-04-30', capacity: 64, fee: 30000, open: true, applicants: [{ uid: 'u8', div: '일반부 남자 · 중급' }, { uid: 'u2', div: '일반부 여자 · 중급' }, { uid: 'u9', div: '일반부 남자 · 상급·선수급' }, { uid: 'u18', div: '청소년부 남자 · 중급' }] },
-        { id: 't2', title: '2027 하반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · 맞수 공동 운영', date: '2027-11-20', place: '구민체육관 (예시)', deadline: '2027-10-29', capacity: 64, fee: 30000, open: false, applicants: [] },
+        { id: 't1', title: '2027 상반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · K-복서 공동 운영', date: '2027-05-22', place: '구민체육관 (예시)', deadline: '2027-04-30', capacity: 64, fee: 30000, open: true, applicants: [{ uid: 'u8', div: '일반부 남자 · 중급' }, { uid: 'u2', div: '일반부 여자 · 중급' }, { uid: 'u9', div: '일반부 남자 · 상급·선수급' }, { uid: 'u18', div: '청소년부 남자 · 중급' }] },
+        { id: 't2', title: '2027 하반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · K-복서 공동 운영', date: '2027-11-20', place: '구민체육관 (예시)', deadline: '2027-10-29', capacity: 64, fee: 30000, open: false, applicants: [] },
       ],
       levelStd: LEVEL_STD_COPY(), guideReviews: [],
       closed: [], bookings: [], opens: [], ledger: [], incidents: [], notes: [], reports: [], pending: [],
@@ -1282,7 +1282,7 @@ function render() {
   const coachOfGym = S.gym(st, ui.gymSel);
   $app.innerHTML = `
     <header class="top">
-      <div class="brand">맞수<small>가칭 · 시연용</small></div>
+      <div class="brand">K-복서<small>가칭 · 시연용</small></div>
       <button class="help" data-act="help">이용 안내</button>
       <div class="seg" role="group" aria-label="보기 전환">
         <button data-act="role" data-v="user" aria-pressed="${!isC && !isA}">이용자</button>

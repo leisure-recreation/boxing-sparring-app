@@ -71,7 +71,7 @@ function render() {
   const coachOfGym = S.gym(st, ui.gymSel);
   $app.innerHTML = `
     <header class="top">
-      <div class="brand">맞수<small>가칭 · 시연용</small></div>
+      <div class="brand">K-복서<small>가칭 · 시연용</small></div>
       <button class="help" data-act="help">이용 안내</button>
       <div class="seg" role="group" aria-label="보기 전환">
         <button data-act="role" data-v="user" aria-pressed="${!isC && !isA}">이용자</button>

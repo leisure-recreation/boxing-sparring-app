@@ -97,8 +97,8 @@ const Store = (() => {
       ],
       // 협약 협회와 함께 여는 연 2회 토너먼트(예시 일정). 결과는 협회 공식 기록으로 관리하고 앱의 스파링 기록·레벨에는 넣지 않는다
       tournaments: [
-        { id: 't1', title: '2027 상반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · 맞수 공동 운영', date: '2027-05-22', place: '구민체육관 (예시)', deadline: '2027-04-30', capacity: 64, fee: 30000, open: true, applicants: [{ uid: 'u8', div: '일반부 남자 · 중급' }, { uid: 'u2', div: '일반부 여자 · 중급' }, { uid: 'u9', div: '일반부 남자 · 상급·선수급' }, { uid: 'u18', div: '청소년부 남자 · 중급' }] },
-        { id: 't2', title: '2027 하반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · 맞수 공동 운영', date: '2027-11-20', place: '구민체육관 (예시)', deadline: '2027-10-29', capacity: 64, fee: 30000, open: false, applicants: [] },
+        { id: 't1', title: '2027 상반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · K-복서 공동 운영', date: '2027-05-22', place: '구민체육관 (예시)', deadline: '2027-04-30', capacity: 64, fee: 30000, open: true, applicants: [{ uid: 'u8', div: '일반부 남자 · 중급' }, { uid: 'u2', div: '일반부 여자 · 중급' }, { uid: 'u9', div: '일반부 남자 · 상급·선수급' }, { uid: 'u18', div: '청소년부 남자 · 중급' }] },
+        { id: 't2', title: '2027 하반기 생활체육 복싱 토너먼트', host: '지역 복싱협회(예시) 주관 · K-복서 공동 운영', date: '2027-11-20', place: '구민체육관 (예시)', deadline: '2027-10-29', capacity: 64, fee: 30000, open: false, applicants: [] },
       ],
       levelStd: LEVEL_STD_COPY(), guideReviews: [],
       closed: [], bookings: [], opens: [], ledger: [], incidents: [], notes: [], reports: [], pending: [],
