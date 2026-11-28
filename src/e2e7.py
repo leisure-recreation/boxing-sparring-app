@@ -91,7 +91,7 @@ with sync_playwright() as p:
     role('user'); tab('기록'); pg.click('button[data-act="stdOpen"]'); ok('이용자 기준표에 바로 반영', '줄넘기 3분' in sheet()); pg.click('button[data-act="close"]')
     role('admin'); ctab('개인정보·안전'); t = txt(); ok('접근 기록: 후기 숨김·기준표 수정', '지도 후기 숨김' in t and '레벨 기준표 수정' in t)
     # 기존 흐름 유지 확인
-    tab_ok = pg.locator('.ctabs button').count(); ok('운영자 탭 6개', tab_ok==6, tab_ok)
+    tab_ok = pg.locator('.ctabs button').count(); ok('운영자 탭 7개(운영 구조 포함)', tab_ok==7, tab_ok)
     for t_ in ['현황','체육관·주심','회원·신고','레벨 기준','개인정보·안전','정산']:
         ctab(t_); ok(f'가로 스크롤 없음(운영자 {t_})', pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
     role('console')

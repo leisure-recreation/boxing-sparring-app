@@ -76,7 +76,7 @@ const BAND_CHIP = b => b ? `<span class="chip ${b === 'low' ? 'good' : b === 'mi
 V.f_event = () => {
   const u = me();
   return `<p class="sub">같은 레벨 구간끼리 신청자 전원의 대진을 미리 짜서, 현장에서 모인 뒤 대진을 짜느라 기다리는 시간을 줄입니다. 입문·초급 데이는 초급자끼리 붙이지 않고 상급 회원이나 코치가 한 명씩 지도합니다.</p>
-    <p class="sub">시연판에서는 스파링 데이의 참가비 결제와 참가 동의 단계를 생략했습니다. 신청과 대진 편성까지만 볼 수 있습니다.</p>
+    <p class="sub">참가비는 없고 정규 매칭처럼 보증금 ${won(C.DEPOSIT)}만 맡겼다가 끝나면 돌려받습니다. 시연판에서는 스파링 데이의 보증금과 참가 동의 단계를 생략했습니다. 신청과 대진 편성까지만 볼 수 있습니다.</p>
     <div class="row wrap"><button class="link sub" data-act="stdOpen">레벨 기준표 보기</button>${u.verified && C.bandOf(u.level) ? `<span class="sub">내 레벨: ${lvName(u.level)} (${esc(C.BANDS[C.bandOf(u.level)].label)} 구간)</span>` : ''}</div>
     ${u.verified ? (() => { const sug = G.suggestEvents(st, u); const mine = st.events.filter(e => e.applicants.includes(u.id) || (e.guides || []).includes(u.id)); const names = list => list.map(e => `<b>${esc(e.title)}</b> (${esc(S.dateLabel(e.date))})`).join(', ');
       return (mine.length ? `<div class="note good">신청한 데이: ${names(mine)}. 대진이 나오면 알림으로 알려 드립니다.</div>` : '') + (sug.length ? `<div class="note blue">내 레벨로 ${mine.length ? '더 ' : ''}신청할 수 있는 데이: ${names(sug)}</div>` : mine.length ? '' : `<div class="note">지금 내 레벨로 신청할 수 있는 스파링 데이가 없습니다. ${u.level <= 2 ? '지도 스파링' : '정규 매칭'}을 이용해 주세요.</div>`); })() : '<div class="note">레벨 인증을 받으면 내 레벨 구간의 스파링 데이에 신청할 수 있습니다.</div>'}`
@@ -86,7 +86,7 @@ V.f_event = () => {
     const kindChip = { women: '<span class="chip red">여성 전용</span>', heavy: '<span class="chip blue">헤비급</span>', youth: '<span class="chip good">청소년</span>', open: ev.band ? '' : '<span class="chip">레벨 구분 없음</span>' }[ev.kind];
     const isGuide = (ev.guides || []).includes(u.id); const gEl = ev.band === 'low' ? G.guideEligible(st, ev, u) : { ok: false };
     return `<div class="panel stack"><div class="row wrap"><h3 class="sp grow">${esc(ev.title)}</h3>${BAND_CHIP(ev.band)}${kindChip}</div>
-      <p class="sub">${esc(S.dateLabel(ev.date))} ${ev.start} · ${esc(g.name)} · 링 ${ev.rings}면 · 참가비 ${won(ev.fee)} · 신청 ${ev.applicants.length}/${ev.capacity}${ev.band === 'low' ? ` · 지도자 ${(ev.guides || []).length}/${G.guideNeed(ev)}명` : ''}</p>
+      <p class="sub">${esc(S.dateLabel(ev.date))} ${ev.start} · ${esc(g.name)} · 링 ${ev.rings}면 · 참가비 없음 (보증금 ${won(C.DEPOSIT)}) · 신청 ${ev.applicants.length}/${ev.capacity}${ev.band === 'low' ? ` · 지도자 ${(ev.guides || []).length}/${G.guideNeed(ev)}명` : ''}</p>
       ${my ? `<div class="note good">내 대진: <b>${my.start}</b> 시작 · ${my.call}부터 링 옆 대기 · 상대 ${esc(nick(my.aId === u.id ? my.bId : my.aId))}</div>` : ev.bracket && applied ? '<div class="note">맞는 상대를 찾지 못해 이번 대진에서 빠졌습니다. 정규 매칭이나 다른 스파링 데이를 이용해 주세요.</div>' : ''}
       ${ev.bracket ? bracketTable(ev) : ''}
       <div class="row wrap">${applied || isGuide ? `<span class="chip good">${isGuide ? '지도자로 참가' : '신청 완료'}</span><span class="sp"></span><button class="btn sm ghost" data-act="evOut" data-id="${ev.id}" ${ev.bracket ? 'disabled' : ''}>신청 취소</button>`

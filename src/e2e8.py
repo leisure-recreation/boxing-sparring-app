@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ok('시작 안내가 2단계(레벨 인증 요청)로 돌아감', '1/7 완료' in txt() and pg.locator('.guide-steps li.cur b').inner_text()=='레벨 인증 요청')
     ok('반려 알림에 다시 요청 안내', '다시 요청' in txt())
     tab('찾기'); pg.click('button[data-act="findTab"][data-v="event"]'); ok('스파링 데이 화면 정상(오류 화면 아님)', '오류가 났습니다' not in txt() and '입문·초급 스파링 데이' in txt())
-    ok('스파링 데이: 결제·동의 생략 안내', '참가비 결제와 참가 동의 단계를 생략' in txt())
+    ok('스파링 데이: 참가비 없음·보증금 안내', '보증금과 참가 동의 단계를 생략' in txt() and '참가비 없음' in txt())
     pg.click('button[data-act="findTab"][data-v="match"]'); ok('정규 매칭: 인증 요청 안내', '레벨 인증 전에는' in txt())
     # ── 3. 다시 요청 → 체육관에서 승인 → 요청 → 확정
     tab('기록'); pg.click('button[data-act="verOpen"]'); pg.select_option('select[data-bind="ui.sheet.to"]','3'); pg.click('button[data-act="verGo"]')

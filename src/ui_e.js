@@ -3,6 +3,30 @@ const O = Ops;
 const dt = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${S.pad(d.getHours())}:${S.pad(d.getMinutes())}`; };
 const kpi = (label, v, unit) => `<div class="kpi"><b>${v}</b><span class="sub">${label}${unit ? ` (${unit})` : ''}</span></div>`;
 
+/* 운영 구조: 세 주체의 역할, 운영 인력, 돈의 흐름을 한 화면에 (영상 녹화용으로 단순하게) */
+const STAFF = [
+  ['사업 총괄', '1명', '협회·지자체 협약, 보조금·예산 관리, 대회 공동 운영', '정규직'],
+  ['운영 매니저', '1명', '예약·신고 응대, 체육관 입점 심사, 보증금 반환', '정규직'],
+  ['앱 관리 담당', '1명', '앱 유지보수, 레벨 기준표·데이터 관리 (개발은 외주)', '계약직 (시간제)'],
+  ['주심', '정규 매칭 1건당 1명', '링 안에서 강도 관리, 위험하면 중단', '협회 등록 심판, 건당 위촉'],
+  ['지도선수', '필요할 때', '코치가 지도할 수 없을 때 지도 스파링, 청소년 지도', '협회 소속, 건당 위촉'],
+  ['체육관 코치', '체육관마다', '레벨 인증, 링 관리, 지도 스파링 지도자(1순위)', '체육관 소속'],
+  ['자원봉사자', '행사마다 5~10명', '스파링 데이·대회 접수, 진행 보조', '대학 복싱 동아리 등'],
+];
+V.a_org = () => {
+  const box = (t, d) => `<div class="panel stack"><h3>${t}</h3><p class="sub">${d}</p></div>`;
+  const costs = [...C.FEES.match.items, ['지도비', C.FEES.guided.items[0][1]]];
+  return `<div class="stack"><h1>운영 구조</h1><p class="sub">비영리 생활체육 복싱 진흥사업 시범 운영안입니다. 기관 이름과 금액은 예시입니다.</p>
+    <section class="stack"><h2>세 주체가 나눠 맡는 일</h2>
+      ${box('협약 복싱협회', '주심(협회 등록 심판)과 지도선수를 보내고, 연 2회 대회를 주관합니다. 레벨 기준표에 자문합니다.')}
+      ${box('제휴 체육관', '이미 있는 동네 체육관입니다. 빈 시간대 링을 30분 단위로 내주고, 소속 코치가 회원 레벨을 인증하고 지도 스파링을 맡습니다.')}
+      ${box('K-복서 사무국', '앱으로 상대 찾기·예약·기록을 운영하고, 체육관 입점 심사와 보증금 관리, 신고 처리를 맡습니다.')}</section>
+    <section class="panel stack"><h2>운영 인력</h2><p class="sub">상근 직원은 3명입니다. 링 안 전문 인력은 협회에서, 행사 진행은 자원봉사자가 돕습니다.</p>
+      <table class="fee">${STAFF.map(r => `<tr><td><b>${r[0]}</b> <span class="sub">${r[1]}</span><div class="sub">${r[2]}</div></td><td>${r[3]}</td></tr>`).join('')}</table></section>
+    <section class="panel stack"><h2>돈의 흐름</h2>
+      <table class="fee"><tr><td colspan="2" style="text-align:left"><b>사업비</b> (협약 기관·지자체 보조금, 협찬)</td></tr>${costs.map(i => `<tr><td>→ ${i[0]}</td><td style="white-space:nowrap">1건 ${won(i[1])}</td></tr>`).join('')}
+      <tr class="t"><td colspan="2" style="text-align:left"><b>회원</b>: 참가비 0원</td></tr><tr><td>→ 보증금 (스파링이 끝나면 반환)</td><td>${won(C.DEPOSIT)}</td></tr><tr><td colspan="2" style="text-align:left" class="sub">노쇼·직전 취소 때만 돌려주지 않고, 그 돈은 안전 장비·보험에 씁니다.</td></tr></table></section></div>`;
+};
 V.a_home = () => {
   const d = O.dashboard(st, now()); const t = d.todo; const o = O.ensure(st, now());
   const todo = [
@@ -114,11 +138,13 @@ A.aPriv = d => { const r = O.processPrivacy(st, d.id, now()); done(r, r.ok ? r.r
 A.aSee = d => { const r = O.viewIncident(st, d.id, now()); if (r.ok) { ui.seen = ui.seen || {}; ui.seen[d.id] = true; } done(r); };
 
 V.a_money = () => {
-  const rows = O.settlement(st); const sum = k => rows.reduce((s, r) => s + r[k], 0);
-  return `<div class="stack"><h1>정산</h1><p class="sub">종료된 스파링을 기준으로 체육관·지도자·협회 심판·보험사에 줄 실비를 나눕니다. 비영리 사업이라 앱 수수료는 없고, 앱 운영비는 협약 기관·지자체 보조금으로 충당한다고 가정합니다. 금액은 모두 시연용 가정값입니다.</p>
+  const rows = O.settlement(st); const sum = k => rows.reduce((s, r) => s + r[k], 0); const dep = k => rows.reduce((s, r) => s + r.deposit[k], 0);
+  return `<div class="stack"><h1>정산</h1><p class="sub">회원은 참가비를 내지 않습니다. 종료된 스파링을 기준으로 체육관·지도자·협회 심판·보험사에 줄 비용을 사업비(협약 기관·지자체 보조금)에서 지급합니다. 회원 돈은 보증금만 오가며, 스파링이 끝나면 돌려줍니다. 금액은 모두 시연용 가정값입니다.</p>
     ${rows.map(r => `<section class="panel stack"><div class="row"><h2 class="sp">${esc(r.g.name)}</h2><span class="sub">정규 ${r.matches}건 · 지도 ${r.guided}건</span></div>
       <table class="fee"><tr><td>체육관에 줄 링 사용료</td><td>${won(r.ring)}</td></tr><tr><td>지도비 (코치·협회 지도선수)</td><td>${won(r.coach)}</td></tr><tr><td>주심 수당 (협회 심판)</td><td>${won(r.referee)}</td></tr><tr><td>보험료</td><td>${won(r.insurance)}</td></tr>
-      <tr class="t"><td>받은 결제 − 환불</td><td>${won(r.charged - r.refunded)}</td></tr></table></section>`).join('')}
-    <section class="panel stack"><h2>합계</h2><table class="fee"><tr><td>체육관 지급 (링 사용료)</td><td>${won(sum('ring'))}</td></tr><tr><td>지도자 지급 (지도비)</td><td>${won(sum('coach'))}</td></tr><tr><td>협회 심판 지급 (주심 수당)</td><td>${won(sum('referee'))}</td></tr><tr class="t"><td>보험료</td><td>${won(sum('insurance'))}</td></tr></table>
-      <p class="sub">진행 중이거나 취소·노쇼된 예약의 결제금은 아직 정산하지 않습니다. 실제 결제·지급은 결제대행사(PG)를 통해 이뤄집니다.</p></section></div>`;
+      <tr class="t"><td>사업비 지급 합계</td><td>${won(r.ring + r.coach + r.referee + r.insurance)}</td></tr>
+      <tr><td>보증금 반환 · 미반환</td><td>${won(r.deposit.returned)} · ${won(r.deposit.forfeited)}</td></tr><tr><td>지금 맡아 둔 보증금</td><td>${won(r.deposit.holding)}</td></tr></table></section>`).join('')}
+    <section class="panel stack"><h2>합계</h2><table class="fee"><tr><td>체육관 지급 (링 사용료)</td><td>${won(sum('ring'))}</td></tr><tr><td>지도자 지급 (지도비)</td><td>${won(sum('coach'))}</td></tr><tr><td>협회 심판 지급 (주심 수당)</td><td>${won(sum('referee'))}</td></tr><tr><td>보험료</td><td>${won(sum('insurance'))}</td></tr><tr class="t"><td>사업비 지급 합계</td><td>${won(sum('ring') + sum('coach') + sum('referee') + sum('insurance'))}</td></tr>
+      <tr><td>미반환 보증금 (안전 장비·보험에 사용)</td><td>${won(dep('forfeited'))}</td></tr></table>
+      <p class="sub">미반환 보증금은 노쇼·직전 취소에서만 생깁니다. 실제 보증금 결제·반환은 결제대행사(PG)를 통해 이뤄집니다.</p></section></div>`;
 };

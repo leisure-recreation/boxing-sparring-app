@@ -188,15 +188,14 @@ const Ops = (() => {
     });
   }
 
-  /* ── 정산: 체육관별로 종료된 스파링 기준 ── */
+  /* ── 정산: 체육관별로 종료된 스파링 기준. 비용은 사업비에서 내고, 이용자 돈은 보증금(맡김·반환·미반환)만 오간다 ── */
   function settlement(state) {
     const fee = (kind, name) => (C.FEES[kind].items.find(i => i[0] === name) || [0, 0])[1];
     return state.gyms.map(g => {
       const bs = state.bookings.filter(b => b.gymId === g.id);
       const m = bs.filter(b => b.status === 'done' && b.kind === 'match').length, gd = bs.filter(b => b.status === 'done' && b.kind === 'guided').length;
-      const led = state.ledger.filter(l => bs.some(b => b.id === l.bookingId));
-      const charged = led.filter(l => l.type === 'charge').reduce((s, l) => s + l.amount, 0), refunded = led.filter(l => l.type === 'refund').reduce((s, l) => s + l.amount, 0);
-      return { g, matches: m, guided: gd, ring: m * fee('match', '링 사용료'), referee: m * fee('match', '주심 수당'), coach: gd * fee('guided', '지도비'), insurance: m * fee('match', '보험료') + gd * fee('guided', '보험료'), charged, refunded };
+      const dep = S.depositSummary(state, bs);
+      return { g, matches: m, guided: gd, ring: m * fee('match', '링 사용료'), referee: m * fee('match', '주심 수당'), coach: gd * fee('guided', '지도비'), insurance: m * fee('match', '보험료') + gd * fee('guided', '보험료'), deposit: dep };
     });
   }
 

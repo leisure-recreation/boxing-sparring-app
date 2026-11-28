@@ -43,7 +43,7 @@ t('지도 스파링 대상: 초급은 같은 성별 상급 회원·코치 연결
   assert(o.mates.every(m => m.gender === 'M' && m.level >= 4)); assert(o.coaches.length > 0);
   assert.strictEqual(C.guidedOptions(S.user(st, 'me'), st.users, st.coaches, now).length, 0);
 });
-t('참가비 구성 합계(비영리: 앱 수수료 없이 실비만)', () => { assert.strictEqual(C.fee('match').total, 16000); assert.strictEqual(C.fee('match').perPerson, 8000); assert.strictEqual(C.fee('guided').perPerson, 14000); assert(![...C.FEES.match.items, ...C.FEES.guided.items].some(i => i[0].includes('수수료'))); });
+t('비용 구성: 회원 부담 0원, 보증금 2만 원, 1건 비용은 사업비(정규 16,000·지도 14,000)', () => { assert.strictEqual(C.DEPOSIT, 20000); assert.strictEqual(C.fee('match').total, 16000); assert.strictEqual(C.fee('guided').total, 14000); assert.strictEqual(C.fee('match').perPerson, undefined); assert(![...C.FEES.match.items, ...C.FEES.guided.items].some(i => i[0].includes('수수료'))); });
 
 console.log('슬롯');
 t('브레이크 타임(11:30~15:00)에는 슬롯이 없다', () => {
@@ -92,16 +92,18 @@ t('거절하면 슬롯이 풀린다', () => {
 t('요청받은 사람만 응답할 수 있다', () => { const st = fresh(); const b = book(st, 'u7', 2, '20:00').booking; assert.strictEqual(F.respond(st, b.id, 'u8', true, now).ok, false); });
 
 console.log('취소·노쇼');
-t('24시간 전 취소는 전액 환불, 제재 없음', () => {
+t('24시간 전 취소는 보증금 모두 반환, 제재 없음', () => {
   const st = fresh(); const b = book(st, 'u7', 3, '20:00').booking; F.respond(st, b.id, 'u7', true, now); full(st, b);
   const r = F.cancel(st, b.id, 'me', now); assert(r.ok); assert(!r.strike);
-  assert.strictEqual(st.ledger.filter(l => l.bookingId === b.id && l.type === 'refund').reduce((s, l) => s + l.amount, 0), 16000);
+  assert.strictEqual(st.ledger.filter(l => l.bookingId === b.id && l.type === 'return').reduce((s, l) => s + l.amount, 0), 40000);
+  assert.strictEqual(st.ledger.filter(l => l.bookingId === b.id && l.type === 'forfeit').length, 0);
 });
-t('24시간 이내 직전 취소: 취소한 사람은 환불 0원·제재, 상대는 전액 환불', () => {
+t('24시간 이내 직전 취소: 취소한 사람은 보증금 미반환·제재, 상대는 반환', () => {
   const st = fresh(); const b = book(st, 'u7', 0, '22:00').booking; F.respond(st, b.id, 'u7', true, now); full(st, b);
   const r = F.cancel(st, b.id, 'me', now); assert(r.strike);
-  const ref = st.ledger.filter(l => l.bookingId === b.id && l.type === 'refund');
-  assert.strictEqual(ref.length, 1); assert.strictEqual(ref[0].uid, 'u7'); assert.strictEqual(ref[0].amount, 8000);
+  const ret = st.ledger.filter(l => l.bookingId === b.id && l.type === 'return'), lost = st.ledger.filter(l => l.bookingId === b.id && l.type === 'forfeit');
+  assert.strictEqual(ret.length, 1); assert.strictEqual(ret[0].uid, 'u7'); assert.strictEqual(ret[0].amount, 20000);
+  assert.strictEqual(lost.length, 1); assert.strictEqual(lost[0].uid, 'me'); assert.strictEqual(lost[0].amount, 20000);
   assert.strictEqual(S.user(st, 'me').strikes, 1);
 });
 t('경고 3회 누적 시 7일 매칭 제한', () => {
@@ -116,7 +118,8 @@ t('체크인은 시작 30분 전부터, 노쇼는 시작 15분 후 처리', () =
   assert(F.checkIn(st, b.id, 'me', new Date(start - 20 * 60000)).ok);
   const hit = F.sweepNoShows(st, new Date(start.getTime() + 16 * 60000)); assert(hit.includes(b.id));
   assert.strictEqual(b.status, 'noshow'); assert.strictEqual(S.user(st, 'u7').strikes, 1); assert.strictEqual(S.user(st, 'me').strikes, 0);
-  assert.strictEqual(st.ledger.filter(l => l.bookingId === b.id && l.type === 'refund' && l.uid === 'me').length, 1);
+  assert.strictEqual(st.ledger.filter(l => l.bookingId === b.id && l.type === 'return' && l.uid === 'me').length, 1);
+  assert.strictEqual(st.ledger.filter(l => l.bookingId === b.id && l.type === 'forfeit' && l.uid === 'u7').length, 1, '노쇼한 사람 보증금 미반환');
 });
 t('양쪽 체크인 → 시작 → 종료, 종료 후 스파링 횟수 증가', () => {
   const st = fresh(); const b = book(st, 'u7', 1, '20:00').booking; F.respond(st, b.id, 'u7', true, now); full(st, b);
@@ -126,12 +129,12 @@ t('양쪽 체크인 → 시작 → 종료, 종료 후 스파링 횟수 증가', 
 });
 
 console.log('지도 스파링');
-t('초급이 상급 회원(지도 가능)에게 지도 스파링 요청·확정(본인만 결제)', () => {
+t('초급이 상급 회원(지도 가능)에게 지도 스파링 요청·확정(배우는 사람만 보증금)', () => {
   const st = fresh(); const u = S.user(st, 'u10');
   const r = F.createRequest(st, { kind: 'guided', aId: 'u10', bId: 'u9', gymId: 'g3', date: st.dates[2], start: '19:00', intensity: 3 }, now);
   assert(r.ok, r.error); assert.strictEqual(r.booking.intensity, 1);
   F.respond(st, r.booking.id, 'u9', true, now); F.sign(st, r.booking.id, 'u10', { consent: true, gear: F.GEAR }, now); F.pay(st, r.booking.id, 'u10', now);
-  assert.strictEqual(r.booking.status, 'confirmed'); assert.strictEqual(r.booking.paid.u10, 14000);
+  assert.strictEqual(r.booking.status, 'confirmed'); assert.strictEqual(r.booking.paid.u10, 20000); assert.strictEqual(r.booking.paid.u9, undefined);
 });
 t('중급 이상은 지도 스파링을 요청할 수 없다', () => {
   const st = fresh(); assert.strictEqual(F.createRequest(st, { kind: 'guided', aId: 'me', bId: 'c1', gymId: 'g1', date: st.dates[2], start: '19:00', intensity: 1 }, now).ok, false);
@@ -199,7 +202,7 @@ console.log('콘솔');
 t('주심 중복 배정 차단과 정산 요약', () => {
   const st = fresh(); const b = st.bookings[0]; assert.strictEqual(G.setReferee(st, b.id, 'r1').ok, true);
   const b2 = book(st, 'u8', 1, '19:00'); assert.strictEqual(b2.ok, false, '슬롯 점유');
-  const rep = G.dayReport(st, 'g1'); assert(rep.bookings >= 1); assert.strictEqual(rep.netCharged, 16000 + 14000 * st.bookings.filter(b => b.gymId === 'g1' && b.kind === 'guided').length, '정규 1건 + 시드 지도 스파링');
+  const rep = G.dayReport(st, 'g1'); assert(rep.bookings >= 1); assert.strictEqual(rep.deposit.holding, 40000, '확정된 정규 1건의 보증금만 맡아 둠'); assert.strictEqual(rep.deposit.forfeited, 0);
 });
 t('슬롯 닫기/열기', () => { const st = fresh(); const k = S.slotsFor(st, 'g1', st.dates[2], now)[10].key; assert(G.toggleSlot(st, k)); assert.strictEqual(S.slotsFor(st, 'g1', st.dates[2], now)[10].state, 'closed'); G.toggleSlot(st, k); assert.strictEqual(S.slotsFor(st, 'g1', st.dates[2], now)[10].state, 'free'); });
 
@@ -494,9 +497,17 @@ t('대회: 중급 이상·앱 스파링 3회 이상, 부문 자동 지정, 접�
   G.setTourOpen(st, 't1', false); assert.strictEqual(G.withdrawTour(st, 't1', 'me').ok, false, '마감 후 취소는 협회로');
   Object.assign(S.user(st, 'u18'), { sparCount: 3 }); G.setTourOpen(st, 't2', true); assert.strictEqual(G.applyTour(st, 't2', 'u18', now).div, '청소년부 남자 · 중급');
 });
-t('정산: 지도비·주심 수당·링 사용료·보험료의 합이 받은 결제와 같다(수수료 없음)', () => {
+t('정산: 끝난 스파링의 보증금은 모두 반환되고, 맡아 둔 보증금은 진행 중 예약 것뿐이다', () => {
   const st = S.seed(now, true, false); O.ensure(st, now);
-  O.settlement(st).forEach(r => assert.strictEqual(r.ring + r.coach + r.referee + r.insurance, r.charged - r.refunded - st.bookings.filter(b => b.gymId === r.g.id && b.status !== 'done').reduce((s, b) => s + Object.values(b.paid).reduce((a, x) => a + x, 0), 0), r.g.name));
+  O.settlement(st).forEach(r => {
+    const open = st.bookings.filter(b => b.gymId === r.g.id && F.isActive(b)).reduce((s, b) => s + Object.values(b.paid).reduce((a, x) => a + x, 0), 0);
+    assert.strictEqual(r.deposit.holding, open, r.g.name); assert.strictEqual(r.deposit.forfeited, 0, r.g.name);
+  });
+});
+t('스파링이 끝나면 보증금 반환 알림과 반환 기록이 남는다', () => {
+  const st = fresh(); const b = doneBooking(st, 'me', 'u7', 1, '21:00');
+  assert.strictEqual(st.ledger.filter(l => l.bookingId === b.id && l.type === 'return').length, 2);
+  assert(st.notes.some(n => n.uid === 'me' && n.text.includes('보증금')));
 });
 
 console.log(`\n통과 ${pass}개`);

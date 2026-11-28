@@ -25,7 +25,7 @@ with sync_playwright() as p:
     ok('찾기: 열려 있는 자리 2개(라온·준서), 여성 회원 자리는 안 보임', '열려 있는 자리 2개' in s and pg.locator('button[data-act="joinOpen"]').count()==2 and J('F.opensFor(st,"me",now()).map(x=>x.user.nick).sort().join()')=='라온,준서')
     ok('찾기: 자리 열기·상대를 골라 요청 구분', '원하는 시간에 자리 열기' in s and '상대를 골라 요청' in s and '24시간 안에 응답이 없으면' in s)
     pg.locator('.tape:has-text("라온") button[data-act="joinOpen"]').click()
-    ok('신청 시트: 바로 정해진다는 안내와 참가비', '수락을 기다리지 않고 바로' in sheet() and '내 부담' in sheet())
+    ok('신청 시트: 바로 정해진다는 안내와 보증금', '수락을 기다리지 않고 바로' in sheet() and '보증금' in sheet())
     pg.click('button[data-act="joinGo"]'); ok('신청 즉시 상대 확정 안내', '상대가 정해졌습니다' in toast(), toast())
     ok('일정: 수락 단계 없이 준비 중', '준비 중' in txt() and '라온' in txt() and J('st.bookings.some(b=>b.via=="open"&&b.status=="accepted"&&b.bId=="me")'))
     ok('그 자리는 목록에서 사라짐', J('S.opensOf(st).every(o=>o.id!="o1")'))

@@ -1,4 +1,4 @@
-/* 예약 생명주기: 요청 → 수락 → 동의·장비·결제 → 확정 → 체크인 → 종료, 취소·노쇼 정책 */
+/* 예약 생명주기: 요청 → 수락 → 동의·장비·보증금 → 확정 → 체크인 → 종료(보증금 반환), 취소·노쇼 정책 */
 const Flow = (() => {
   const C = (typeof require !== 'undefined') ? require('./core.js') : Core;
   const S = (typeof require !== 'undefined') ? require('./store.js') : Store;
@@ -52,7 +52,7 @@ const Flow = (() => {
     if (b.status !== 'requested') return err('이미 처리된 요청입니다.');
     if (b.bId !== uid) return err('요청을 받은 사람만 응답할 수 있습니다.');
     b.status = accept ? 'accepted' : 'declined';
-    S.notify(state, b.aId, accept ? `${S.user(state, uid).nick}님이 요청을 수락했습니다. 동의서·장비 확인·결제를 마치면 확정됩니다.` : `${S.user(state, uid).nick}님이 요청을 거절했습니다.`, now);
+    S.notify(state, b.aId, accept ? `${S.user(state, uid).nick}님이 요청을 수락했습니다. 동의서·장비 확인·보증금을 마치면 확정됩니다.` : `${S.user(state, uid).nick}님이 요청을 거절했습니다.`, now);
     return accept ? settle(state, b, now) : { ok: true, booking: b };
   }
 
@@ -69,15 +69,19 @@ const Flow = (() => {
     b.consent[uid] = true; b.gear[uid] = true; if (data.guardian) { b.guardian = b.guardian || {}; b.guardian[uid] = true; }
     return settle(state, b, now);
   }
+  /* 보증금: 참가비는 없고, 노쇼를 막기 위해 2만 원을 맡겼다가 스파링이 끝나면 돌려준다 (b.paid = 맡긴 보증금) */
   function pay(state, id, uid, now) {
     const b = find(state, id); if (!b) return err('예약을 찾을 수 없습니다.');
-    if (!payers(b).includes(uid)) return err('결제 대상이 아닙니다.');
-    if (b.paid[uid]) return err('이미 결제했습니다.');
-    const amt = C.fee(b.kind).perPerson;
-    b.paid[uid] = amt; state.ledger.push({ id: S.nextId(state, 'l'), bookingId: b.id, uid, amount: amt, type: 'charge' });
+    if (!payers(b).includes(uid)) return err('보증금을 맡길 대상이 아닙니다.');
+    if (b.paid[uid]) return err('이미 보증금을 맡겼습니다.');
+    b.paid[uid] = C.DEPOSIT; state.ledger.push({ id: S.nextId(state, 'l'), bookingId: b.id, uid, amount: C.DEPOSIT, type: 'deposit' });
     return settle(state, b, now);
   }
-  /* 확정 조건: 참가자 모두 동의·장비 확인, 결제 대상 모두 결제, (지도 스파링은 코치/상급 회원이 수락) */
+  /* 보증금 정리: 돌려주기(return) 또는 돌려주지 않기(forfeit, 노쇼·직전 취소) */
+  function closeDeposits(state, b, forfeitIds) {
+    Object.keys(b.paid).forEach(p => state.ledger.push({ id: S.nextId(state, 'l'), bookingId: b.id, uid: p, amount: b.paid[p], type: forfeitIds.includes(p) ? 'forfeit' : 'return' }));
+  }
+  /* 확정 조건: 참가자 모두 동의·장비 확인, 보증금 대상 모두 보증금 완료, (지도 스파링은 코치/상급 회원이 수락) */
   function settle(state, b, now) {
     if (b.status !== 'accepted') return { ok: true, booking: b };
     const okSign = parties(b).every(u => b.consent[u] && b.gear[u]);
@@ -104,14 +108,11 @@ const Flow = (() => {
     const paidBefore = Object.keys(b.paid).length > 0;
     const late = hours < FREE_CANCEL_H && (paidBefore || b.status === 'confirmed');
     b.status = 'cancelled'; b.cancelledBy = uid;
-    // 환불: 취소한 사람은 24시간 전까지 전액, 이후 0원. 상대방은 항상 전액.
-    Object.keys(b.paid).forEach(p => {
-      const refund = (p === uid && late) ? 0 : b.paid[p];
-      if (refund > 0) state.ledger.push({ id: S.nextId(state, 'l'), bookingId: b.id, uid: p, amount: refund, type: 'refund' });
-    });
+    // 보증금: 취소한 사람은 24시간 전까지 반환, 이후에는 돌려주지 않는다. 상대방은 항상 반환.
+    closeDeposits(state, b, late ? [uid] : []);
     let strike = false;
     if (late) { strike = addStrike(state, uid, now); }
-    parties(b).filter(p => p !== uid).forEach(p => S.notify(state, p, `${S.user(state, uid).nick}님이 ${S.dateLabel(b.date)} ${b.start} 스파링을 취소했습니다. 결제한 금액은 전액 환불됩니다.`, now));
+    parties(b).filter(p => p !== uid).forEach(p => S.notify(state, p, `${S.user(state, uid).nick}님이 ${S.dateLabel(b.date)} ${b.start} 스파링을 취소했습니다. 맡긴 보증금은 그대로 돌려드립니다.`, now));
     return { ok: true, booking: b, strike, late };
   }
   function addStrike(state, uid, now) {
@@ -142,11 +143,13 @@ const Flow = (() => {
     const b = find(state, id); if (!b) return err('예약을 찾을 수 없습니다.');
     if (b.status !== 'ready') return err('시작된 스파링만 종료할 수 있습니다.');
     b.status = 'done';
+    closeDeposits(state, b, []);
+    Object.keys(b.paid).forEach(p => S.notify(state, p, `스파링이 끝나 보증금 ${C.DEPOSIT.toLocaleString('ko-KR')}원을 돌려드렸습니다.`, now));
     parties(b).forEach(u => { const x = S.user(state, u); if (x && !x.isCoach) x.sparCount++; });
     if (b.bId && S.user(state, b.bId) && !S.user(state, b.bId).isCoach && b.kind === 'guided') S.user(state, b.bId).sparCount++;
     return { ok: true, booking: b };
   }
-  /* 시작 15분이 지나도 체크인하지 않은 참가자는 노쇼 처리, 남은 참가자는 전액 환불 */
+  /* 시작 15분이 지나도 체크인하지 않은 참가자는 노쇼 처리(보증금 미반환), 남은 참가자는 보증금 반환 */
   function sweepNoShows(state, now) {
     const hit = [];
     state.bookings.forEach(b => {
@@ -155,9 +158,9 @@ const Flow = (() => {
       const absent = parties(b).filter(u => !b.checkIn[u]);
       if (!absent.length) return;
       b.status = 'noshow'; b.noShowBy = absent;
-      Object.keys(b.paid).forEach(p => { if (!absent.includes(p)) state.ledger.push({ id: S.nextId(state, 'l'), bookingId: b.id, uid: p, amount: b.paid[p], type: 'refund' }); });
+      closeDeposits(state, b, absent);
       absent.forEach(u => { addStrike(state, u, now); });
-      parties(b).filter(p => !absent.includes(p)).forEach(p => S.notify(state, p, '상대가 체크인하지 않아 스파링이 취소되었습니다. 결제 금액은 전액 환불됩니다.', now));
+      parties(b).filter(p => !absent.includes(p)).forEach(p => S.notify(state, p, '상대가 체크인하지 않아 스파링이 취소되었습니다. 맡긴 보증금은 그대로 돌려드립니다.', now));
       hit.push(b.id);
     });
     return hit;
@@ -216,8 +219,8 @@ const Flow = (() => {
     opens.splice(opens.indexOf(o), 1);
     const booking = { id: S.nextId(state, 'b'), kind: 'match', aId: p.id, bId: j.id, gymId: o.gymId, date: o.date, start: o.start, intensity: Math.min(o.intensity, j.intensityMax), status: 'accepted', via: 'open', consent: {}, gear: {}, paid: {}, refereeId: null, needsReferee: false, checkIn: {}, report: {}, createdAt: now.toISOString() };
     state.bookings.push(booking);
-    S.notify(state, p.id, `열어 둔 ${S.dateLabel(o.date)} ${o.start} 자리에 ${j.nick}님이 신청해 상대가 정해졌습니다. 동의서·장비 확인·결제를 마치면 확정됩니다.`, now);
-    S.notify(state, j.id, `${p.nick}님의 ${S.dateLabel(o.date)} ${o.start} 자리에 신청했습니다. 동의서·장비 확인·결제를 마치면 확정됩니다.`, now);
+    S.notify(state, p.id, `열어 둔 ${S.dateLabel(o.date)} ${o.start} 자리에 ${j.nick}님이 신청해 상대가 정해졌습니다. 동의서·장비 확인·보증금을 마치면 확정됩니다.`, now);
+    S.notify(state, j.id, `${p.nick}님의 ${S.dateLabel(o.date)} ${o.start} 자리에 신청했습니다. 동의서·장비 확인·보증금을 마치면 확정됩니다.`, now);
     return { ok: true, booking };
   }
   function closeOpen(state, openId, uid) {

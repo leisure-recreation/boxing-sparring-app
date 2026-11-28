@@ -16,7 +16,7 @@ with sync_playwright() as p:
     def gear():
         for i in range(5): pg.check(f'input[data-act="gearT"][data-i="{i}"]')
     # ── 1. 운영 구조 안내
-    pg.click('button[data-act="help"]'); s = sheet(); ok('이용 안내: 비영리·협회 협력 구조', '비영리' in s and '협회 등록 심판' in s and '협회가 섭외한 지도선수' in s and '앱 수수료는 받지 않고' in s and '실제 협약은 없습니다' in s); pg.click('button[data-act="close"]')
+    pg.click('button[data-act="help"]'); s = sheet(); ok('이용 안내: 비영리·협회 협력 구조', '비영리' in s and '협회 등록 심판' in s and '협회가 섭외한 지도선수' in s and '참가비를 내지 않고' in s and '실제 협약은 없습니다' in s); pg.click('button[data-act="close"]')
     # ── 2. 연령 필수, 청소년 선택 시 안내·강도 제한
     tab('내 정보'); pg.fill('#pf-nick','지훈'); pg.select_option('select[data-bind="ui.pf.gender"]','M'); pg.fill('#pf-w','67'); pg.fill('#pf-y','2'); pg.click('button[data-act="saveProf"]')
     ok('연령을 고르지 않으면 저장 안 됨', '연령을 골라 주세요' in toast() and '만 15세 미만' in toast(), toast())
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     ok('청소년: 후보는 청소년(도윤·서진)만', J('C.candidates(me(),st.users,{crossGender:false,maxWeightGap:ui.opts.gap},now()).every(c=>C.ageOf(c.user)=="youth")') and '도윤' in s and '민재' not in s)
     ok('청소년: 성인이 연 자리 안 보임', pg.locator('button[data-act="joinOpen"]').count()==0 and '청소년은 청소년 회원끼리만' in s)
     pg.locator('.tape:has-text("도윤") button[data-act="reqOpen"]').click(); ok('요청 시트: 강하게 비활성·청소년 안내', pg.locator('.sheet button[data-act="rInt"][data-v="3"]').is_disabled() and '청소년은 보통 강도까지' in sheet())
-    ok('참가비: 수수료 없이 실비 8,000원', '수수료' not in pg.inner_text('.sheet table') and '8,000원' in pg.inner_text('.sheet table') and '앱 수수료 없이 실비' in sheet())
+    ok('비용: 참가비 0원, 보증금 20,000원', '수수료' not in pg.inner_text('.sheet table') and '20,000원' in pg.inner_text('.sheet table') and '0원' in pg.inner_text('.sheet table') and '사업비에서 냅니다' in sheet())
     pg.click('.slots button[data-v="20:30"]'); pg.click('button[data-act="rSend"]')
     demo('accept'); tab('일정'); pg.click('button[data-act="prepOpen"]')
     ok('참가 준비: 보호자 동의 항목', '보호자 동의 (청소년)' in sheet())
@@ -54,12 +54,14 @@ with sync_playwright() as p:
     pg.locator('button[data-act="aTour"][data-id="t2"]').click(); ok('하반기 접수 열기', J('S.toursOf(st).find(t=>t.id=="t2").open'))
     pg.click('button[data-act="atab"][data-v="gyms"]'); ok('주심: 협회 등록 심판', '협회 등록 심판' in txt())
     pg.click('button[data-act="atab"][data-v="money"]'); ok('정산: 수수료 행 없음, 지도비·협회 심판', '수수료' not in pg.inner_text('main table') and '협회 심판 지급' in txt())
+    pg.click('button[data-act="atab"][data-v="org"]'); s2 = txt(); ok('운영 구조: 세 주체·운영 인력·돈의 흐름', all(k in s2 for k in ['협약 복싱협회', '제휴 체육관', 'K-복서 사무국', '운영 매니저', '계약직', '자원봉사자', '참가비 0원', '20,000원']))
+    pg.click('button[data-act="atab"][data-v="money"]'); ok('정산: 사업비 지급 합계와 보증금 반환', '사업비 지급 합계' in txt() and '보증금 반환' in txt())
     # ── 6. 입문(성인): 협회 지도선수에게 지도 스파링
     tab_ = None; role('user'); tab('내 정보'); pg.click('button[data-act="resetAll"][data-v="blank"]'); tab('내 정보')
     pg.fill('#pf-nick','수빈'); pg.select_option('select[data-bind="ui.pf.gender"]','F'); pg.select_option('select[data-bind="ui.pf.ageGroup"]','adult'); pg.fill('#pf-w','54'); pg.fill('#pf-y','0'); pg.click('button[data-act="saveProf"]')
     tab('기록'); pg.click('button[data-act="verOpen"]'); pg.click('button[data-act="verGo"]'); demo('approve')
     tab('찾기'); pg.click('button[data-act="findTab"][data-v="guided"]'); s = txt(); ok('지도 스파링: 체육관 코치 / 협회 지도선수 / 상급 회원', '체육관 코치' in s and '협회 지도선수' in s and '정 선수' in s and '지도 가능한 상급 회원' in s)
-    pg.locator('.stack:has-text("정 선수") >> button[data-act="reqOpen"]').first.click(); ok('지도비 14,000원, 협회 지도선수 표기', '14,000원' in pg.inner_text('.sheet table') and '협회 지도선수' in sheet()); pg.click('.slots button[data-v="19:30"]'); pg.click('button[data-act="rSend"]')
+    pg.locator('.stack:has-text("정 선수") >> button[data-act="reqOpen"]').first.click(); ok('지도 스파링도 보증금 20,000원·사업비 14,000원, 협회 지도선수 표기', '20,000원' in pg.inner_text('.sheet table') and '14,000원' in sheet() and '협회 지도선수' in sheet()); pg.click('.slots button[data-v="19:30"]'); pg.click('button[data-act="rSend"]')
     role('console'); pg.click('button[data-act="ctab"][data-v="guides"]'); ok('체육관 지도자 후기에 협회 지도선수', '정 선수' in txt() and '협회 지도선수' in txt())
     pg.click('button[data-act="ctab"][data-v="event"]'); pg.click('button[data-act="evNew"]'); pg.select_option('select[data-bind="ui.ev.kind"]','youth'); pg.click('button[data-act="evMake"]'); ok('체육관: 청소년 스파링 데이 만들기', '청소년 스파링 데이를 만들었습니다' in toast(), toast())
     for w in (320, 390):

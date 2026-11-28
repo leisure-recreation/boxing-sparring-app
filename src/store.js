@@ -106,18 +106,18 @@ const Store = (() => {
         { id: 'v1', uid: 'u14', from: 1, to: 2, note: '입문 클래스 3회 수료', status: 'pending' },
       ],
       events: [
-        { id: 'e1', gymId: 'g1', kind: 'women', title: '여성 스파링 데이', date: d[4], start: '19:00', rings: 1, capacity: 8, fee: 15000, applicants: ['u2', 'u5', 'u6'], bracket: null, refereeIds: [] },
-        { id: 'e2', gymId: 'g2', kind: 'open', band: 'mid', title: '중급 스파링 데이', date: d[6], start: '19:30', rings: 1, capacity: 10, fee: 15000, applicants: ['u8', 'u12', 'u15', 'u16', 'u7'], bracket: null, refereeIds: [] },
-        { id: 'e3', gymId: 'g1', kind: 'heavy', title: '헤비급 스파링 데이 (81kg 이상)', date: d[8], start: '20:00', rings: 1, capacity: 6, fee: 15000, applicants: ['u13'], bracket: null, refereeIds: [] },
-        { id: 'e4', gymId: 'g2', kind: 'open', band: 'low', title: '입문·초급 스파링 데이', date: d[5], start: '19:00', rings: 1, capacity: 8, fee: 15000, applicants: ['u1', 'u10'], guides: [], bracket: null, refereeIds: [] },
-        { id: 'e5', gymId: 'g3', kind: 'open', band: 'high', title: '상급 스파링 데이', date: d[7], start: '20:00', rings: 1, capacity: 8, fee: 15000, applicants: ['u4', 'u5'], bracket: null, refereeIds: [] },
-        { id: 'e6', gymId: 'g1', kind: 'youth', title: '청소년 스파링 데이', date: d[6], start: '18:00', rings: 1, capacity: 8, fee: 10000, applicants: ['u17', 'u18'], bracket: null, refereeIds: [] },
+        { id: 'e1', gymId: 'g1', kind: 'women', title: '여성 스파링 데이', date: d[4], start: '19:00', rings: 1, capacity: 8, fee: 0, applicants: ['u2', 'u5', 'u6'], bracket: null, refereeIds: [] },
+        { id: 'e2', gymId: 'g2', kind: 'open', band: 'mid', title: '중급 스파링 데이', date: d[6], start: '19:30', rings: 1, capacity: 10, fee: 0, applicants: ['u8', 'u12', 'u15', 'u16', 'u7'], bracket: null, refereeIds: [] },
+        { id: 'e3', gymId: 'g1', kind: 'heavy', title: '헤비급 스파링 데이 (81kg 이상)', date: d[8], start: '20:00', rings: 1, capacity: 6, fee: 0, applicants: ['u13'], bracket: null, refereeIds: [] },
+        { id: 'e4', gymId: 'g2', kind: 'open', band: 'low', title: '입문·초급 스파링 데이', date: d[5], start: '19:00', rings: 1, capacity: 8, fee: 0, applicants: ['u1', 'u10'], guides: [], bracket: null, refereeIds: [] },
+        { id: 'e5', gymId: 'g3', kind: 'open', band: 'high', title: '상급 스파링 데이', date: d[7], start: '20:00', rings: 1, capacity: 8, fee: 0, applicants: ['u4', 'u5'], bracket: null, refereeIds: [] },
+        { id: 'e6', gymId: 'g1', kind: 'youth', title: '청소년 스파링 데이', date: d[6], start: '18:00', rings: 1, capacity: 8, fee: 0, applicants: ['u17', 'u18'], bracket: null, refereeIds: [] },
       ],
       dates: d,
     };
     // 데모용 예약 하나: 다른 이용자가 이미 잡은 슬롯
-    state.bookings.push({ id: 'b1', kind: 'match', aId: 'u8', bId: 'u7', gymId: 'g1', date: d[1], start: '19:00', intensity: 2, status: 'confirmed', consent: { u8: true, u7: true }, gear: { u8: true, u7: true }, paid: { u8: 8000, u7: 8000 }, refereeId: 'r1', checkIn: {}, report: {}, createdAt: now.toISOString() });
-    state.ledger.push({ id: 'l1', bookingId: 'b1', uid: 'u8', amount: 8000, type: 'charge' }, { id: 'l2', bookingId: 'b1', uid: 'u7', amount: 8000, type: 'charge' });
+    state.bookings.push({ id: 'b1', kind: 'match', aId: 'u8', bId: 'u7', gymId: 'g1', date: d[1], start: '19:00', intensity: 2, status: 'confirmed', consent: { u8: true, u7: true }, gear: { u8: true, u7: true }, paid: { u8: 20000, u7: 20000 }, refereeId: 'r1', checkIn: {}, report: {}, createdAt: now.toISOString() });
+    state.ledger.push({ id: 'l1', bookingId: 'b1', uid: 'u8', amount: 20000, type: 'deposit' }, { id: 'l2', bookingId: 'b1', uid: 'u7', amount: 20000, type: 'deposit' });
     // 다른 회원이 열어 둔 자리(상대 모집 중). 조건이 맞는 회원이 신청하면 수락을 기다리지 않고 바로 상대가 정해진다 (두 모드 공통)
     const at = now.toISOString();
     state.opens.push(
@@ -145,9 +145,9 @@ const Store = (() => {
     rows.forEach(([ago, learner, guide, clear, kept, again, comment], i) => {
       const d = weekdayAgo(now, ago); const gym = (user(state, guide) || {}).gymId || 'g1';
       d.setHours(18, 35 + i * 3); // 리포트·후기를 남긴 시각(스파링이 끝난 직후)
-      const b = { id: 'gh' + (i + 1), kind: 'guided', aId: learner, bId: guide, gymId: gym, date: dstr(d), start: '18:00', intensity: 1, status: 'done', consent: { [learner]: true, [guide]: true }, gear: { [learner]: true, [guide]: true }, paid: { [learner]: 14000 }, refereeId: null, needsReferee: false, checkIn: {}, report: {}, createdAt: d.toISOString() };
+      const b = { id: 'gh' + (i + 1), kind: 'guided', aId: learner, bId: guide, gymId: gym, date: dstr(d), start: '18:00', intensity: 1, status: 'done', consent: { [learner]: true, [guide]: true }, gear: { [learner]: true, [guide]: true }, paid: { [learner]: 20000 }, refereeId: null, needsReferee: false, checkIn: {}, report: {}, createdAt: d.toISOString() };
       b.report[learner] = { manner: 5, control: kept ? 5 : 3, skill: null, intensityFelt: kept ? 1 : 2, injured: false, injurySkipped: false, injuryNote: '', at: d.toISOString() };
-      state.bookings.push(b); state.ledger.push({ id: 'lg' + i, bookingId: b.id, uid: learner, amount: 14000, type: 'charge' });
+      state.bookings.push(b); state.ledger.push({ id: 'lg' + i, bookingId: b.id, uid: learner, amount: 20000, type: 'deposit' }, { id: 'lgr' + i, bookingId: b.id, uid: learner, amount: 20000, type: 'return' }); // 끝난 스파링이라 보증금은 돌려줌
       state.guideReviews.push({ id: 'gr' + (i + 1), guideId: guide, bookingId: b.id, from: learner, clear, kept, again, comment, hidden: false, at: d.toISOString() });
     });
   }
@@ -157,20 +157,20 @@ const Store = (() => {
     past.forEach(([ago, opp, skillMe, skillOpp], i) => {
       const d = weekdayAgo(now, ago); const date = dstr(d); const start = ['19:00', '20:00', '21:00'][i];
       d.setHours(19 + i, 40);
-      const b = { id: 'h' + (i + 1), kind: 'match', aId: 'me', bId: opp, gymId: 'g1', date, start, intensity: 2, status: 'done', consent: { me: true, [opp]: true }, gear: { me: true, [opp]: true }, paid: { me: 8000, [opp]: 8000 }, refereeId: 'r1', needsReferee: false, checkIn: {}, report: {}, createdAt: d.toISOString() };
+      const b = { id: 'h' + (i + 1), kind: 'match', aId: 'me', bId: opp, gymId: 'g1', date, start, intensity: 2, status: 'done', consent: { me: true, [opp]: true }, gear: { me: true, [opp]: true }, paid: { me: 20000, [opp]: 20000 }, refereeId: 'r1', needsReferee: false, checkIn: {}, report: {}, createdAt: d.toISOString() };
       const rep = (skill, manner, control) => ({ manner, control, skill, intensityFelt: 2, injured: false, injuryNote: '', at: d.toISOString() });
       b.report.me = rep(skillMe, 5, 4); b.report[opp] = rep(skillOpp, 4, 5);
       state.bookings.push(b);
       state.reports.push({ bookingId: b.id, from: 'me', to: opp, ...b.report.me }, { bookingId: b.id, from: opp, to: 'me', ...b.report[opp] });
-      state.ledger.push({ id: 'lh' + i, bookingId: b.id, uid: 'me', amount: 8000, type: 'charge' }, { id: 'lho' + i, bookingId: b.id, uid: opp, amount: 8000, type: 'charge' }); // 두 사람 모두 결제
+      ['me', opp].forEach((x, k) => state.ledger.push({ id: `lh${i}${k}`, bookingId: b.id, uid: x, amount: 20000, type: 'deposit' }, { id: `lhr${i}${k}`, bookingId: b.id, uid: x, amount: 20000, type: 'return' })); // 두 사람 모두 보증금을 맡겼다가 돌려받음
     });
     state.users.find(u => u.id === 'me').sparCount = 3;
     // 앞으로 예정된 확정 예약 1건, 받은 요청 1건
     const d2 = state.dates[2], d3 = state.dates[3];
     state.bookings.push(
-      { id: 'h4', kind: 'match', aId: 'me', bId: 'u8', gymId: 'g1', date: d2, start: '20:00', intensity: 2, status: 'confirmed', consent: { me: true, u8: true }, gear: { me: true, u8: true }, paid: { me: 8000, u8: 8000 }, refereeId: 'r1', needsReferee: false, checkIn: {}, report: {}, createdAt: now.toISOString() },
+      { id: 'h4', kind: 'match', aId: 'me', bId: 'u8', gymId: 'g1', date: d2, start: '20:00', intensity: 2, status: 'confirmed', consent: { me: true, u8: true }, gear: { me: true, u8: true }, paid: { me: 20000, u8: 20000 }, refereeId: 'r1', needsReferee: false, checkIn: {}, report: {}, createdAt: now.toISOString() },
       { id: 'h5', kind: 'match', aId: 'u16', bId: 'me', gymId: 'g2', date: d3, start: '19:30', intensity: 2, status: 'requested', consent: {}, gear: {}, paid: {}, refereeId: null, needsReferee: false, checkIn: {}, report: {}, createdAt: now.toISOString() });
-    state.ledger.push({ id: 'lh4', bookingId: 'h4', uid: 'me', amount: 8000, type: 'charge' }, { id: 'lh5', bookingId: 'h4', uid: 'u8', amount: 8000, type: 'charge' });
+    state.ledger.push({ id: 'lh4', bookingId: 'h4', uid: 'me', amount: 20000, type: 'deposit' }, { id: 'lh5', bookingId: 'h4', uid: 'u8', amount: 20000, type: 'deposit' });
   }
 
   /* 동의 항목. 필수 3개는 가입 때 받은 것으로 가정하고, 건강정보(민감정보)와 알림 수신은 선택 */
@@ -179,7 +179,14 @@ const Store = (() => {
   const clock = state => new Date(Date.now() + (state.offsetMs || 0));
   const user = (state, id) => state.users.find(u => u.id === id) || state.coaches.find(c => c.id === id);
   const gym = (state, id) => state.gyms.find(g => g.id === id);
+  /* 보증금 요약: 맡김(deposit) − 반환(return) − 미반환(forfeit) = 지금 맡아 둔 금액 */
+  function depositSummary(state, bookings) {
+    const ids = new Set(bookings.map(b => b.id)); const led = state.ledger.filter(l => ids.has(l.bookingId));
+    const sum = t => led.filter(l => l.type === t).reduce((s, l) => s + l.amount, 0);
+    const held = sum('deposit'), returned = sum('return'), forfeited = sum('forfeit');
+    return { held, returned, forfeited, holding: held - returned - forfeited };
+  }
 
-  return { toursOf, opensOf, weekdayAgo, levelStdOf, consentDefaults, consentsOf, addHistory, pad, dstr, ts, addMin, dateLabel, weekdays, slotKey, slotsFor, nextId, notify, seed, clock, user, gym, ACTIVE, BREAK_FROM, BREAK_TO, OPEN, CLOSE, toMin };
+  return { depositSummary, toursOf, opensOf, weekdayAgo, levelStdOf, consentDefaults, consentsOf, addHistory, pad, dstr, ts, addMin, dateLabel, weekdays, slotKey, slotsFor, nextId, notify, seed, clock, user, gym, ACTIVE, BREAK_FROM, BREAK_TO, OPEN, CLOSE, toMin };
 })();
 if (typeof module !== 'undefined') module.exports = Store;

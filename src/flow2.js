@@ -222,12 +222,12 @@ const Flow2 = (() => {
   function dayReport(state, gymId) {
     const bs = state.bookings.filter(b => b.gymId === gymId);
     const done = bs.filter(b => b.status === 'done');
-    const gross = state.ledger.filter(l => bs.some(b => b.id === l.bookingId)).reduce((s, l) => s + (l.type === 'charge' ? l.amount : -l.amount), 0);
+    const dep = S.depositSummary(state, bs);
     // 운영자 화면 정산과 같은 기준: 정규 스파링은 링 사용료, 지도 스파링은 지도 코치비 (모두 가정값)
     const feeOf = (kind, name) => (C.FEES[kind].items.find(i => i[0] === name) || [0, 0])[1];
     const matchDone = done.filter(b => b.kind === 'match').length, guidedDone = done.filter(b => b.kind === 'guided').length;
     const ringShare = matchDone * feeOf('match', '링 사용료'), coachShare = guidedDone * feeOf('guided', '지도비');
-    return { matchDone, guidedDone, coachShare, bookings: bs.length, done: done.length, active: bs.filter(F.isActive).length, noshow: bs.filter(b => b.status === 'noshow').length, cancelled: bs.filter(b => b.status === 'cancelled').length, netCharged: gross, ringShare, incidentsOpen: state.incidents.filter(i => i.gymId === gymId && i.status === 'open').length };
+    return { matchDone, guidedDone, coachShare, bookings: bs.length, done: done.length, active: bs.filter(F.isActive).length, noshow: bs.filter(b => b.status === 'noshow').length, cancelled: bs.filter(b => b.status === 'cancelled').length, deposit: dep, ringShare, incidentsOpen: state.incidents.filter(i => i.gymId === gymId && i.status === 'open').length };
   }
   function toggleSlot(state, key) { const i = state.closed.indexOf(key); if (i >= 0) state.closed.splice(i, 1); else state.closed.push(key); return i < 0; }
   function resolveIncident(state, id) { const i = state.incidents.find(x => x.id === id); if (!i) return err('기록을 찾을 수 없습니다.'); i.status = 'resolved'; return { ok: true }; }

@@ -1,7 +1,7 @@
 /* 화면 공통: 상태 저장·불러오기, 렌더링, 이벤트 위임, 시트, 토스트 */
 const C = Core, S = Store, F = Flow, G = Flow2;
-const KEY = 'matsu-proto-v5'; // v5: 비영리·협회 협력 모델(청소년 회원, 협회 지도선수, 대회). 예전(v1~v4) 저장 데이터는 이어 쓰지 않고 지운다
-try { ['matsu-proto-v1', 'matsu-proto-v2', 'matsu-proto-v3', 'matsu-proto-v4'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* 저장소를 못 쓰면 무시 */ }
+const KEY = 'matsu-proto-v6'; // v6: 참가비 없이 보증금 2만 원(끝나면 반환). 예전(v1~v5) 저장 데이터는 이어 쓰지 않고 지운다
+try { ['matsu-proto-v1', 'matsu-proto-v2', 'matsu-proto-v3', 'matsu-proto-v4', 'matsu-proto-v5'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* 저장소를 못 쓰면 무시 */ }
 let st = null;
 let carried = null, carriedMode = null; // 날짜가 바뀌어 새로 시작할 때 이어 쓸 내 프로필
 const ui = { pf: null, atab: 'home', cm: {}, refReg: {}, vl: {}, vc: {}, ev: {}, std: {}, role: 'user', tab: 'home', ctab: 'verify', find: 'match', sheet: null, toast: null, opts: { cross: false, gap: 5 }, gymSel: 'g1', evOpen: null, day: null, recOpen: false };
@@ -49,7 +49,7 @@ function openSheet(s) { ui.sheet = s; render(); const f = document.querySelector
 function closeSheet() { ui.sheet = null; render(); }
 
 function unreadFor(id) { return st.notes.filter(n => n.uid === id && !n.read); }
-function todos() { // 내가 해야 할 일: 받은 요청, 동의·결제 필요, 리포트 미작성
+function todos() { // 내가 해야 할 일: 받은 요청, 동의·보증금 필요, 리포트 미작성
   const id = st.meId, out = [];
   st.bookings.forEach(b => {
     if (b.status === 'requested' && b.bId === id) out.push({ b, kind: 'respond' });
@@ -79,7 +79,7 @@ function render() {
         <button data-act="role" data-v="admin" aria-pressed="${isA}">운영자</button>
       </div>
     </header>
-    ${isA ? `<nav class="ctabs" aria-label="운영자 메뉴">${[['home', '현황'], ['gyms', '체육관·주심'], ['members', '회원·신고'], ['levels', '레벨 기준'], ['privacy', '개인정보·안전'], ['money', '정산']].map(([k, l]) => `<button data-act="atab" data-v="${k}" ${ui.atab === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>` : ''}
+    ${isA ? `<nav class="ctabs" aria-label="운영자 메뉴">${[['org', '운영 구조'], ['home', '현황'], ['gyms', '체육관·주심'], ['members', '회원·신고'], ['levels', '레벨 기준'], ['privacy', '개인정보·안전'], ['money', '정산']].map(([k, l]) => `<button data-act="atab" data-v="${k}" ${ui.atab === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>` : ''}
     ${isC ? `<nav class="ctabs" aria-label="체육관 메뉴">${tabsC.map(([k, l]) => `<button data-act="ctab" data-v="${k}" ${ui.ctab === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>` : ''}
     <main id="main">${clockBar()}${body}</main>
     ${isC || isA ? '' : `<nav class="tabs" aria-label="주 메뉴">${tabsU.map(([k, l]) => `<button data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${l}${badge[k] ? `<span class="dot">${badge[k]}</span>` : ''}</button>`).join('')}</nav>`}

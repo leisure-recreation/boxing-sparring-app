@@ -80,11 +80,11 @@ function evForm() {
   return `<div class="panel stack"><h2>스파링 데이 만들기</h2>
     <div class="row wrap"><label class="f sp">레벨 구간${opt('band', [['', '구분 없음 (중급 이상)'], ['low', '입문·초급'], ['mid', '중급'], ['high', '상급·선수급']])}</label><label class="f sp">성별·체급${opt('kind', [['open', '구분 없음'], ['women', '여성 전용'], ['heavy', '헤비급 (81kg 이상)'], ['youth', '청소년 (만 15~18세)']])}</label></div>
     <div class="row wrap"><label class="f sp">날짜${opt('date', st.dates.slice(0, 10).map(d => [d, S.dateLabel(d)]))}</label><label class="f sp">시작${opt('start', EV_TIMES.map(t => [t, t]))}</label></div>
-    <div class="row wrap"><label class="f sp">정원 (명)<input type="number" min="4" max="20" data-bind="ui.ev.capacity" value="${esc(f.capacity)}"></label><label class="f sp">참가비 (원)<input type="number" min="0" step="1000" data-bind="ui.ev.fee" value="${esc(f.fee)}"></label></div>
+    <div class="row wrap"><label class="f sp">정원 (명)<input type="number" min="4" max="20" data-bind="ui.ev.capacity" value="${esc(f.capacity)}"></label><div class="f sp sub" style="align-self:flex-end">참가비 없음 · 참가자는 보증금 ${won(C.DEPOSIT)}만 맡깁니다</div></div>
     ${f.band === 'low' ? '<div class="note blue">입문·초급 데이는 신청자 2명마다 지도자 1명이 있어야 대진을 확정할 수 있습니다. 상급 회원이 지도자로 참가하거나 코치를 넣어 주세요.</div>' : ''}
     <div class="row"><button class="btn red sp" data-act="evMake">만들기</button><button class="btn ghost" data-act="evCancel">닫기</button></div></div>`;
 }
-A.evNew = () => { ui.ev = { open: true, band: '', kind: 'open', date: st.dates[3], start: '19:00', capacity: 8, fee: 15000 }; render(); };
+A.evNew = () => { ui.ev = { open: true, band: '', kind: 'open', date: st.dates[3], start: '19:00', capacity: 8, fee: 0 }; render(); };
 A.evCancel = () => { ui.ev = {}; render(); };
 A.evMake = () => { const r = G.createEvent(st, ui.gymSel, ui.ev, now()); if (r.ok) ui.ev = {}; done(r, r.ok ? `${r.event.title}를 만들었습니다. 이용자 화면의 찾기 > 스파링 데이에 바로 보입니다.` : ''); };
 A.cGuide = d => done(G.joinAsGuide(st, d.id, S.gym(st, ui.gymSel).coachId, now()), '코치를 지도자로 넣었습니다.');
@@ -99,10 +99,11 @@ V.c_safe = () => {
     <section class="panel stack"><h2>정산 요약</h2>
       <div class="row"><span class="sp">전체 예약</span><b class="mono">${r.bookings}건</b></div><div class="row"><span class="sp">진행 중·예정</span><b class="mono">${r.active}건</b></div>
       <div class="row"><span class="sp">종료</span><b class="mono">${r.done}건</b></div><div class="row"><span class="sp">취소 · 노쇼</span><b class="mono">${r.cancelled} · ${r.noshow}건</b></div>
-      <div class="row"><span class="sp">실제 결제 금액 (환불 제외)</span><b class="mono">${won(r.netCharged)}</b></div><div class="row"><span class="sp">받을 링 사용료 (정규 ${r.matchDone}건)</span><b class="mono">${won(r.ringShare)}</b></div>
+      <div class="row"><span class="sp">받을 링 사용료 (정규 ${r.matchDone}건)</span><b class="mono">${won(r.ringShare)}</b></div>
       <div class="row"><span class="sp">받을 지도 코치비 (지도 ${r.guidedDone}건)</span><b class="mono">${won(r.coachShare)}</b></div>
-      <p class="sub">종료된 스파링 기준이며 운영자 화면의 정산과 같은 계산입니다. 금액은 시연용 가정값입니다(정규 1건당 링 사용료 ${won(8000)}, 지도 1건당 코치비 ${won(12000)}).</p></section>
-    <section class="stack"><h2>최근 결제 내역</h2>${lg.length ? `<div class="list">${lg.map(l => { const bk = F.find(st, l.bookingId); return `<div class="row"><span class="sp">${esc(nick(l.uid))}${bk ? ` <span class="sub">${esc(S.dateLabel(bk.date).replace(/ \(.\)$/, ''))} ${bk.kind === 'guided' ? '지도' : '정규'}</span>` : ''}</span><span class="chip ${l.type === 'refund' ? 'warn' : ''}">${l.type === 'refund' ? '환불' : '결제'}</span><b class="mono">${won(l.amount)}</b></div>`; }).join('')}</div>` : '<div class="panel flat empty">내역이 없습니다.</div>'}</section></div>`;
+      <div class="row"><span class="sp">보증금 반환 · 미반환(노쇼·직전 취소)</span><b class="mono">${won(r.deposit.returned)} · ${won(r.deposit.forfeited)}</b></div>
+      <p class="sub">링 사용료와 코치비는 회원이 아니라 사업비(보조금)에서 체육관에 지급합니다. 종료된 스파링 기준이며 운영자 화면의 정산과 같은 계산입니다. 금액은 시연용 가정값입니다(정규 1건당 링 사용료 ${won(C.FEES.match.items[0][1])}, 지도 1건당 코치비 ${won(C.FEES.guided.items[0][1])}).</p></section>
+    <section class="stack"><h2>최근 보증금 내역</h2>${lg.length ? `<div class="list">${lg.map(l => { const bk = F.find(st, l.bookingId); return `<div class="row"><span class="sp">${esc(nick(l.uid))}${bk ? ` <span class="sub">${esc(S.dateLabel(bk.date).replace(/ \(.\)$/, ''))} ${bk.kind === 'guided' ? '지도' : '정규'}</span>` : ''}</span><span class="chip ${l.type === 'forfeit' ? 'warn' : l.type === 'return' ? 'good' : ''}">${{ deposit: '맡김', return: '반환', forfeit: '미반환' }[l.type] || l.type}</span><b class="mono">${won(l.amount)}</b></div>`; }).join('')}</div>` : '<div class="panel flat empty">내역이 없습니다.</div>'}</section></div>`;
 };
 /* 소속 지도자(지도 가능한 상급 회원·코치)의 후기. 작성자는 체육관에도 보이지 않는다. */
 V.c_guides = () => {

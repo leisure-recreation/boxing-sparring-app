@@ -16,12 +16,14 @@ const Core = (() => {
   ];
   const INT_CAP = { 1: '가볍게까지', 2: '보통까지', 3: '강하게까지' }; // 이용자가 받을 수 있는 가장 센 강도
 
-  // 참가비 구성: 비영리 사업이라 앱 수수료 없이 실비(링·주심·보험)만 받는다. 금액은 인터뷰의 스파링 데이 참가비(1~2만 원)를 참고한 가정값.
-  // 앱 운영비는 협약 기관·지자체 보조금으로 충당한다는 가정. 실제 금액은 협회·체육관 협의로 정한다.
+  // 비용 구성: 비영리 사업이라 이용자는 돈을 내지 않는다. 링 사용료·주심 수당·지도비·보험료는 사업비(협약 기관·지자체 보조금)에서 낸다.
+  // 이용자는 노쇼를 막기 위한 보증금 2만 원만 맡기고, 스파링이 끝나면 돌려받는다. 노쇼·직전 취소 때만 돌려받지 못하고 사업비(안전 장비·보험)에 쓴다.
+  // 금액은 모두 시연용 가정값. 실제 금액은 협회·체육관 협의로 정한다.
   const FEE_IS_ASSUMPTION = true;
-  const FEES = {
-    match:  { items: [['링 사용료', 8000], ['주심 수당', 6000], ['보험료', 2000]], payers: 2 },
-    guided: { items: [['지도비', 12000], ['보험료', 2000]], payers: 1 },
+  const DEPOSIT = 20000;
+  const FEES = { // 사업비에서 지급하는 1건당 비용
+    match:  { items: [['링 사용료', 8000], ['주심 수당', 6000], ['보험료', 2000]] },
+    guided: { items: [['지도비', 12000], ['보험료', 2000]] },
   };
   /* 연령 구분: 만 15세 미만은 이용 불가. 만 15~18세(청소년)는 청소년끼리만 정규 매칭하고, 지도 스파링은 코치·협회 지도선수에게만 받는다.
      청소년은 받을 수 있는 강도가 '보통까지'로 제한되고, 스파링마다 보호자 동의가 필요하다. */
@@ -30,8 +32,7 @@ const Core = (() => {
   const YOUTH_MAX_INT = 2;
   function fee(kind) {
     const f = FEES[kind];
-    const total = f.items.reduce((s, i) => s + i[1], 0);
-    return { items: f.items, total, perPerson: Math.round(total / f.payers), payers: f.payers };
+    return { items: f.items, total: f.items.reduce((s, i) => s + i[1], 0) };
   }
 
   const weightBand = w => `${Math.floor(w / 5) * 5}~${Math.floor(w / 5) * 5 + 5}kg`;
@@ -99,6 +100,6 @@ const Core = (() => {
     return { mates, coaches: cs };
   }
 
-  return { AGE, ageOf, YOUTH_MAX_INT, BANDS, bandOf, LEVEL_STD, LEVELS, REGIONS, INTENSITY, INT_CAP, FEES, FEE_IS_ASSUMPTION, fee, weightBand, regionNear, isBanned, eligibility, score, candidates, guidedOptions };
+  return { AGE, ageOf, YOUTH_MAX_INT, BANDS, bandOf, LEVEL_STD, LEVELS, REGIONS, INTENSITY, INT_CAP, FEES, FEE_IS_ASSUMPTION, DEPOSIT, fee, weightBand, regionNear, isBanned, eligibility, score, candidates, guidedOptions };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

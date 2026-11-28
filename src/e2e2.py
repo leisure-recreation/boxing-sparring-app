@@ -19,11 +19,11 @@ with sync_playwright() as p:
     pg.click('button[data-act="decline"]'); ok('거절 후 할 일 비어 있음', '지금 처리할 일이 없습니다' in txt())
     # 24시간 이상 남은 확정 예약 취소 → 불이익 없음
     tab('일정'); pg.locator('button[data-act="cancelOpen"]').first.click()
-    ok('24시간 이상 전 취소 안내(전액 환불)', '전액 환불' in pg.inner_text('.sheet'), pg.inner_text('.sheet')[:120])
+    ok('24시간 이상 전 취소 안내(보증금 반환)', '그대로 돌려받습니다' in pg.inner_text('.sheet') or '불이익이 없습니다' in pg.inner_text('.sheet'), pg.inner_text('.sheet')[:120])
     pg.keyboard.press('Escape'); ok('Esc로 시트 닫힘', pg.locator('.sheet').count()==0)
     # 시계를 시작 20분 전으로 → 직전 취소 안내와 제재
     tab('내 정보'); pg.click('button[data-v="t-20"]'); tab('일정'); pg.locator('button[data-act="cancelOpen"]').first.click()
-    ok('직전 취소 경고(환불 없음·제재)', '환불되지 않고' in pg.inner_text('.sheet') and '경고 1회' in pg.inner_text('.sheet'), pg.inner_text('.sheet')[:160])
+    ok('직전 취소 경고(보증금 미반환·제재)', '돌려받지 못하고' in pg.inner_text('.sheet') and '경고 1회' in pg.inner_text('.sheet'), pg.inner_text('.sheet')[:160])
     pg.click('button[data-act="cancelGo"]'); ok('취소 후 지난 목록으로', pg.locator('.chip:has-text("취소")').count()>=1)
     tab('내 정보'); pg.click('button[data-v="tz"]')
     # 지도 스파링 안내 (중급이라 막힘)

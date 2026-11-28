@@ -16,9 +16,10 @@ function tape(a, b, rows, foot) {
   ];
   return `<div class="tape"><div class="tape-h">${side(a, 'r')}<div class="vs">VS</div>${side(b, 'b')}</div>${rs.map(r => row(...r)).join('')}${foot ? `<div class="tape-f">${foot}</div>` : ''}</div>`;
 }
-function feeTable(kind) {
+function feeTable(kind) { // 참가비 대신 보증금 안내: 이용자 부담 0원, 보증금은 끝나면 반환
   const f = C.fee(kind);
-  return `<table class="fee">${f.items.map(i => `<tr><td>${i[0] === '지도비' ? '지도비 (코치·협회 지도선수)' : i[0] === '주심 수당' ? '주심 수당 (협회 등록 심판)' : i[0]}</td><td>${won(i[1])}</td></tr>`).join('')}<tr class="t"><td>${f.payers === 2 ? '합계 (두 사람이 반반)' : '합계'}</td><td>${won(f.total)}</td></tr><tr class="t"><td>내 부담</td><td>${won(f.perPerson)}</td></tr></table>${C.FEE_IS_ASSUMPTION ? '<p class="sub" style="margin-top:6px">비영리 사업이라 앱 수수료 없이 실비만 받습니다. 금액은 시연용 가정값이며 실제 금액은 협회·체육관과 협의해 정합니다.</p>' : ''}`;
+  return `<table class="fee"><tr><td>참가비</td><td>0원</td></tr><tr><td>보증금 (스파링이 끝나면 반환)</td><td>${won(C.DEPOSIT)}</td></tr><tr class="t"><td>내 부담 (보증금 반환 후)</td><td>0원</td></tr></table>
+    <p class="sub" style="margin-top:6px">${f.items.map(i => i[0] === '지도비' ? '지도비(코치·협회 지도선수)' : i[0] === '주심 수당' ? '주심 수당(협회 심판)' : i[0]).join('·')}(1건 ${won(f.total)})는 사업비에서 냅니다. 노쇼하거나 시작 24시간 이내에 취소하면 보증금을 돌려받지 못하고, 그 돈은 안전 장비·보험에 씁니다.${C.FEE_IS_ASSUMPTION ? ' 금액은 시연용 가정값입니다.' : ''}</p>`;
 }
 function refundInfo(b) {
   const hours = (F.startOf(b) - now()) / 3600000; const late = hours < F.FREE_CANCEL_H && (b.status === 'confirmed' || Object.keys(b.paid).length > 0);
@@ -55,7 +56,7 @@ function guideSteps(u, pend) {
     { t: '레벨 인증 요청', d: '기록 탭에서 내 실력에 맞는 레벨을 골라 코치에게 보냅니다.', done: !!pend || u.verified, act: 'data-act="goto" data-v="rec"' },
     { t: '코치가 레벨 승인', d: '시연에서는 위쪽 체육관 버튼을 눌러 코치 입장에서 직접 승인합니다. (내 정보의 시연 도구로 한 번에 넘어갈 수도 있습니다)', done: u.verified, act: 'data-act="goCoach"', label: '체육관 화면으로' },
     { t: low ? '지도 스파링 신청' : '상대 찾아 스파링 잡기', d: low ? '입문·초급은 코치나 상급 회원이 받아 주는 지도 스파링으로 시작합니다.' : '찾기에서 열려 있는 자리에 신청하면 바로 상대가 정해집니다. 맞는 자리가 없으면 상대를 골라 요청하거나 내가 자리를 열어 둡니다.', done: mine.some(b => !['declined', 'cancelled', 'expired'].includes(b.status)), act: `data-act="goto" data-v="find" data-find="${low ? 'guided' : 'match'}"` },
-    { t: '참가 동의·장비 확인·결제', d: '상대가 수락하면 일정 탭에서 준비를 마칩니다. 두 사람 모두 끝내면 확정됩니다.', done: has(['confirmed', 'ready', 'done']), act: 'data-act="goto" data-v="sched"' },
+    { t: '참가 동의·장비 확인·보증금', d: '상대가 수락하면 일정 탭에서 준비를 마칩니다. 두 사람 모두 끝내면 확정됩니다.', done: has(['confirmed', 'ready', 'done']), act: 'data-act="goto" data-v="sched"' },
     { t: '체크인하고 스파링', d: '시작 30분 전부터 체크인합니다. 시연에서는 내 정보 아래 시연 도구의 4~6번(시계 옮기기 → 상대 체크인 → 시작·종료)을 차례로 누릅니다.', done: has(['done']), act: 'data-act="goto" data-v="me"', label: '시연 도구로' },
     { t: '리포트 남기기', d: '일정 탭에서 상대 매너, 강도 지키기, 실력, 부상 여부를 남깁니다.', done: mine.some(b => b.report && b.report[u.id]), act: 'data-act="goto" data-v="sched"' },
   ];
@@ -81,11 +82,11 @@ function nextCard(b) {
 function todoRow({ b, kind }) {
   const o = nick(oppOf(b));
   if (kind === 'respond') return `<div class="row wrap"><div class="grow sp"><b>${esc(o)}</b>님의 스파링 요청<div class="sub">${when(b)} · ${esc(gname(b.gymId))}<br>${dl(F.deadlineOf(b))}까지 응답하지 않으면 자동 취소됩니다.</div></div><button class="btn sm" data-act="accept" data-id="${b.id}">수락</button><button class="btn sm ghost" data-act="decline" data-id="${b.id}">거절</button></div>`;
-  if (kind === 'prep') return `<div class="row wrap"><div class="grow sp"><b>${esc(o)}</b>님과 ${when(b)}<div class="sub">동의서·보호장비 확인·결제를 마치면 확정됩니다.</div></div><button class="btn sm red" data-act="prepOpen" data-id="${b.id}">준비하기</button></div>`;
+  if (kind === 'prep') return `<div class="row wrap"><div class="grow sp"><b>${esc(o)}</b>님과 ${when(b)}<div class="sub">동의서·보호장비 확인·보증금을 마치면 확정됩니다.</div></div><button class="btn sm red" data-act="prepOpen" data-id="${b.id}">준비하기</button></div>`;
   return `<div class="row wrap"><div class="grow sp"><b>${esc(o)}</b>님과의 스파링 리포트<div class="sub">${when(b)} · 부상 여부와 평가를 남겨 주세요.</div></div><button class="btn sm" data-act="reportOpen" data-id="${b.id}">작성</button></div>`;
 }
 A.readAll = () => { st.notes.forEach(n => { if (n.uid === st.meId) n.read = true; }); persist(); render(); };
-A.accept = d => done(F.respond(st, d.id, st.meId, true, now()), '수락했습니다. 이제 동의서·장비 확인·결제를 진행해 주세요.');
+A.accept = d => done(F.respond(st, d.id, st.meId, true, now()), '수락했습니다. 이제 동의서·장비 확인·보증금을 진행해 주세요.');
 A.decline = d => done(F.respond(st, d.id, st.meId, false, now()), '거절했습니다.');
 A.checkin = d => done(F.checkIn(st, d.id, st.meId, now()), '체크인했습니다.');
 
@@ -117,12 +118,12 @@ function schedItem(b) {
   const party = F.parties(b).includes(id);
   if (!party && ['accepted', 'confirmed', 'ready'].includes(b.status)) acts = '<span class="sub">지도 스파링을 맡았습니다. 진행은 체육관에서 확인합니다.</span>';
   else if (b.status === 'requested') acts = incoming ? `<button class="btn sm" data-act="accept" data-id="${b.id}">수락</button><button class="btn sm ghost" data-act="decline" data-id="${b.id}">거절</button>` : `<span class="sub">상대 응답을 기다리는 중 · ${dl(F.deadlineOf(b))}까지 응답이 없으면 자동 취소</span><span class="sp"></span><button class="btn sm ghost" data-act="cancelOpen" data-id="${b.id}">요청 취소</button>`;
-  else if (b.status === 'accepted') { const ready = b.consent[id] && b.gear[id] && b.paid[id]; acts = ready ? '<span class="sub">내 준비는 끝났습니다. 상대를 기다리는 중</span>' : `<button class="btn sm red" data-act="prepOpen" data-id="${b.id}">동의서·장비·결제</button>`; acts += `<span class="sp"></span><button class="btn sm ghost" data-act="cancelOpen" data-id="${b.id}">취소</button>`; }
+  else if (b.status === 'accepted') { const ready = b.consent[id] && b.gear[id] && b.paid[id]; acts = ready ? '<span class="sub">내 준비는 끝났습니다. 상대를 기다리는 중</span>' : `<button class="btn sm red" data-act="prepOpen" data-id="${b.id}">동의서·장비·보증금</button>`; acts += `<span class="sp"></span><button class="btn sm ghost" data-act="cancelOpen" data-id="${b.id}">취소</button>`; }
   else if (b.status === 'confirmed') { const mins = (F.startOf(b) - now()) / 60000; acts = b.checkIn[id] ? '<span class="chip good">체크인 완료</span>' : `<button class="btn sm red" data-act="checkin" data-id="${b.id}" ${mins <= 30 && mins >= -15 ? '' : 'disabled'}>체크인</button>`; acts += `<span class="sp"></span><button class="btn sm ghost" data-act="cancelOpen" data-id="${b.id}">취소</button>`; }
   else if (b.status === 'ready') acts = '<span class="sub">스파링이 진행 중입니다. 종료 처리는 주심이 합니다.</span>';
   else if (b.status === 'done') acts = b.report[id] ? '<span class="chip good">리포트 작성 완료</span>' : `<button class="btn sm" data-act="reportOpen" data-id="${b.id}">리포트 작성</button>`;
   else if (b.status === 'expired') acts = incoming ? '<span class="sub">응답 기한이 지나 요청이 취소되었습니다.</span>' : '<span class="sub">상대가 기한 안에 응답하지 않아 자동 취소되었습니다. 링 시간은 풀렸습니다.</span><span class="sp"></span><button class="btn sm ghost" data-act="goto" data-v="find" data-find="match">다시 찾기</button>';
-  else if (b.status === 'noshow') acts = `<span class="sub">${(b.noShowBy || []).includes(id) ? '체크인하지 않아 경고 1회가 기록되었습니다.' : '상대가 체크인하지 않아 전액 환불되었습니다.'}</span>`;
+  else if (b.status === 'noshow') acts = `<span class="sub">${(b.noShowBy || []).includes(id) ? '체크인하지 않아 경고 1회가 기록되었습니다.' : '상대가 체크인하지 않아 취소되었습니다. 보증금은 돌려드렸습니다.'}</span>`;
   const ref = b.refereeId ? byId(st.referees, b.refereeId).name : '';
   return `<div class="panel stack">${tape(a, o, null, `${statusChip(b)}<span class="chip">${esc(when(b))}</span><span class="chip">${esc(gname(b.gymId))}</span>${ref ? `<span class="chip">주심 ${esc(ref)}</span>` : ''}${b.needsReferee ? '<span class="chip warn">주심 배정 중</span>' : ''}`)}<div class="row wrap">${acts}</div></div>`;
 }
@@ -145,8 +146,8 @@ V.s_request = s => {
       <div class="slots">${slots.map(x => `<button class="pick" data-act="rSlot" data-v="${x.start}" ${x.state !== 'free' ? 'disabled' : ''} aria-pressed="${s.start === x.start}" title="${x.state === 'taken' ? '이미 예약됨' : x.state === 'closed' ? '체육관이 닫은 시간' : x.state === 'past' ? '시작 2시간 전까지만 예약 가능' : ''}">${x.start}</button>`).join('') || '<p class="sub">이 날은 운영하지 않습니다. (월~금 운영)</p>'}</div>
       <p class="sub">11:30~15:00은 체육관 선수부 훈련 시간이라 예약할 수 없습니다.</p></div>
     <div class="stack"><h3>강도</h3><div class="row wrap">${[1, 2, 3].map(i => `<button class="pick" style="flex:1" data-act="rInt" data-v="${i}" ${i > s.maxI ? 'disabled' : ''} aria-pressed="${s.intensity === i}">${C.INTENSITY[i]}</button>`).join('')}</div><p class="sub">${cap}</p></div>
-    <div class="stack"><h3>참가비</h3>${feeTable(s.kind)}</div>
-    <div class="note blue">상대가 ${F.REQUEST_TTL_H}시간 안에(시작 2시간 전이 더 빠르면 그때까지) 응답하지 않으면 요청이 자동 취소되고 링 시간이 풀립니다. 확정 전까지 결제되지 않습니다. 시작 24시간 전부터는 취소해도 환불되지 않고 경고 1회가 기록됩니다. 경고가 3회 쌓이면 7일 동안 매칭할 수 없습니다.</div>
+    <div class="stack"><h3>비용</h3>${feeTable(s.kind)}</div>
+    <div class="note blue">상대가 ${F.REQUEST_TTL_H}시간 안에(시작 2시간 전이 더 빠르면 그때까지) 응답하지 않으면 요청이 자동 취소되고 링 시간이 풀립니다. 보증금은 상대가 수락한 뒤에 맡깁니다. 시작 24시간 전부터 취소하면 보증금을 돌려받지 못하고 경고 1회가 기록됩니다. 경고가 3회 쌓이면 7일 동안 매칭할 수 없습니다.</div>
     <button class="btn red block" data-act="rSend" ${s.start ? '' : 'disabled'}>${s.start ? `${esc(o.nick)}님에게 요청 보내기` : '시간을 선택해 주세요'}</button>`;
 };
 A.rDate = d => { ui.sheet.date = d.v; ui.sheet.start = null; render(); };
@@ -168,7 +169,7 @@ V.s_open = s => {
     <div class="stack"><h3>시간 <span class="sub">(30분 단위, ${free}개 가능)</span></h3>
       <div class="slots">${slots.map(x => `<button class="pick" data-act="rSlot" data-v="${x.start}" ${x.state !== 'free' ? 'disabled' : ''} aria-pressed="${s.start === x.start}">${x.start}</button>`).join('') || '<p class="sub">이 날은 운영하지 않습니다. (월~금 운영)</p>'}</div></div>
     <div class="stack"><h3>강도 (여기까지)</h3><div class="row wrap">${[1, 2, 3].map(i => `<button class="pick" style="flex:1" data-act="rInt" data-v="${i}" ${i > s.maxI ? 'disabled' : ''} aria-pressed="${s.intensity === i}">${C.INTENSITY[i]}</button>`).join('')}</div><p class="sub">${C.ageOf(u) === 'youth' ? '청소년은 보통 강도까지입니다. ' : ''}신청한 회원이 받을 수 있는 강도가 더 낮으면 그쪽에 맞춰집니다.</p></div>
-    <div class="note blue">자리를 여는 동안 링 시간이 잡힙니다. 시작 ${F.MIN_LEAD_H}시간 전까지 신청자가 없으면 자동으로 닫히고, 그 전에는 언제든 불이익 없이 닫을 수 있습니다. 상대가 정해진 뒤에도 결제 전에는 불이익 없이 취소할 수 있습니다. 참가비는 정규 매칭과 같습니다(내 부담 ${won(C.fee('match').perPerson)}).</div>
+    <div class="note blue">자리를 여는 동안 링 시간이 잡힙니다. 시작 ${F.MIN_LEAD_H}시간 전까지 신청자가 없으면 자동으로 닫히고, 그 전에는 언제든 불이익 없이 닫을 수 있습니다. 상대가 정해진 뒤에도 보증금을 맡기기 전에는 불이익 없이 취소할 수 있습니다. 참가비는 없고 보증금 ${won(C.DEPOSIT)}만 맡겼다가 끝나면 돌려받습니다.</div>
     <button class="btn red block" data-act="openGo" ${s.start ? '' : 'disabled'}>${s.start ? '이 조건으로 자리 열기' : '시간을 선택해 주세요'}</button>`;
 };
 A.oGap = d => { ui.sheet.gap = Number(d.v); render(); };
@@ -182,18 +183,18 @@ V.s_join = s => {
   return `${tape(u, p)}
     <div class="row wrap"><span class="chip">${esc(openWhen(o))}</span><span class="chip">${esc(gname(o.gymId))}</span><span class="chip">${esc(C.INTENSITY[it])}</span></div>
     ${it < o.intensity ? '<p class="sub">내가 받을 수 있는 강도에 맞춰 낮춰집니다.</p>' : ''}
-    <div class="stack"><h3>참가비</h3>${feeTable('match')}</div>
-    <div class="note blue">${esc(p.nick)}님이 정한 조건에 맞아 <b>신청하면 수락을 기다리지 않고 바로 상대로 정해집니다.</b> 그다음은 요청과 같습니다. 두 사람이 동의서·보호장비 확인·결제를 마치면 확정되고 주심이 배정됩니다. 결제 전에는 불이익 없이 취소할 수 있습니다.</div>
+    <div class="stack"><h3>비용</h3>${feeTable('match')}</div>
+    <div class="note blue">${esc(p.nick)}님이 정한 조건에 맞아 <b>신청하면 수락을 기다리지 않고 바로 상대로 정해집니다.</b> 그다음은 요청과 같습니다. 두 사람이 동의서·보호장비 확인·보증금을 마치면 확정되고 주심이 배정됩니다. 보증금을 맡기기 전에는 불이익 없이 취소할 수 있습니다.</div>
     <button class="btn red block" data-act="joinGo">이 자리에 신청하기</button>`;
 };
-A.joinGo = () => { const r = F.joinOpen(st, ui.sheet.id, st.meId, now()); if (done(r, '상대가 정해졌습니다. 동의서·장비 확인·결제를 진행해 주세요.', true) && r.ok) { ui.tab = 'sched'; render(); } };
+A.joinGo = () => { const r = F.joinOpen(st, ui.sheet.id, st.meId, now()); if (done(r, '상대가 정해졌습니다. 동의서·장비 확인·보증금을 진행해 주세요.', true) && r.ok) { ui.tab = 'sched'; render(); } };
 
-/* ── 동의서·장비·결제 시트 ── */
+/* ── 동의서·장비·보증금 시트 ── */
 A.prepOpen = d => { const b = F.find(st, d.id); openSheet({ type: 'prep', title: '참가 준비', id: d.id, gear: b.gear[st.meId] ? F.GEAR.slice() : [], consent: !!b.consent[st.meId], guardian: !!(b.guardian && b.guardian[st.meId]) }); };
 const isYouth = () => C.ageOf(me()) === 'youth';
 V.s_prep = s => {
   const b = F.find(st, s.id); const id = st.meId; const o = S.user(st, oppOf(b)); const a = me(); const allGear = F.GEAR.every(g => s.gear.includes(g));
-  const f = C.fee(b.kind); const signed = b.consent[id] && b.gear[id]; const paid = b.paid[id];
+  const signed = b.consent[id] && b.gear[id]; const paid = b.paid[id];
   return `${tape(a, o)}<p class="sub">${esc(when(b))} · ${esc(gname(b.gymId))} · ${esc(C.INTENSITY[b.intensity])}</p>
     <div class="stack"><h3>1. 참가 동의서 (면책 동의)</h3>
       <div class="panel sub" style="max-height:150px;overflow-y:auto">스파링은 부상 위험이 있는 활동입니다. 나는 이 위험을 이해하고 자발적으로 참여합니다. 체급·실력·부상 이력을 사실대로 입력했으며, 주심과 코치의 중단 지시를 즉시 따르겠습니다. 정해진 강도를 넘기지 않고, 아프거나 이상하면 바로 말하겠습니다. 사고가 나면 체육관의 응급 대응과 사고 기록 절차에 협조합니다.<br><br>※ 시연용 예시 문안이며, 실제 서비스에서는 법률 검토를 거친 문안을 사용해야 합니다.</div>
@@ -201,10 +202,10 @@ V.s_prep = s => {
     ${isYouth() ? `<div class="stack"><h3>보호자 동의 (청소년)</h3><div class="panel sub">만 19세 미만은 스파링마다 보호자 동의가 필요합니다. 실제 서비스에서는 가입 때 등록한 보호자 휴대폰으로 이번 스파링의 날짜·장소·상대 레벨·강도를 보내고, 보호자가 확인하면 동의가 기록됩니다.</div>
       <label class="chk"><input type="checkbox" data-act="guardT" ${s.guardian ? 'checked' : ''} ${signed ? 'disabled' : ''}>보호자가 이번 스파링 참가에 동의했습니다 (시연: 보호자 확인을 대신 체크)</label></div>` : ''}
     <div class="stack"><h3>2. 보호장비 확인</h3>${F.GEAR.map((g, i) => `<label class="chk"><input type="checkbox" data-act="gearT" data-i="${i}" ${s.gear.includes(g) ? 'checked' : ''} ${signed ? 'disabled' : ''}>${esc(g)}</label>`).join('')}</div>
-    <div class="stack"><h3>3. 결제</h3>${feeTable(b.kind)}</div>
+    <div class="stack"><h3>3. 보증금</h3>${feeTable(b.kind)}</div>
     ${signed && paid ? '<div class="note good">내 준비를 마쳤습니다.</div>' : ''}
-    <button class="btn red block" data-act="prepGo" ${(signed || (s.consent && allGear && (!isYouth() || s.guardian))) && !(signed && paid) ? '' : 'disabled'}>${paid ? '완료' : signed ? `${won(f.perPerson)} 결제하기` : `동의하고 ${won(f.perPerson)} 결제하기`}</button>
-    <p class="sub">결제는 시연용 모의 결제이며 실제 금액이 빠져나가지 않습니다.</p>`;
+    <button class="btn red block" data-act="prepGo" ${(signed || (s.consent && allGear && (!isYouth() || s.guardian))) && !(signed && paid) ? '' : 'disabled'}>${paid ? '완료' : signed ? `보증금 ${won(C.DEPOSIT)} 맡기기` : `동의하고 보증금 ${won(C.DEPOSIT)} 맡기기`}</button>
+    <p class="sub">보증금은 시연용 모의 결제이며 실제 금액이 빠져나가지 않습니다.</p>`;
 };
 A.consentT = (d, el) => { ui.sheet.consent = el.checked; render(); };
 A.guardT = (d, el) => { ui.sheet.guardian = el.checked; render(); };
@@ -220,7 +221,7 @@ V.s_cancel = s => {
   const b = F.find(st, s.id); const { hours, late } = refundInfo(b); const paid = b.paid[st.meId];
   const h = hours > 0 ? `시작까지 약 ${hours >= 1 ? Math.floor(hours) + '시간' : Math.round(hours * 60) + '분'} 남았습니다.` : '이미 시작 시각이 지났습니다.';
   return `<p>${esc(nick(oppOf(b)))}님과 ${esc(when(b))} 스파링을 취소합니다. ${h}</p>
-    ${late ? `<div class="note bad">시작 24시간 이내 직전 취소입니다. ${paid ? '내 결제 금액은 환불되지 않고, ' : ''}경고 1회가 기록됩니다 (3회 쌓이면 7일 동안 매칭 제한). 상대가 결제했다면 전액 환불됩니다.</div>` : `<div class="note good">${paid ? '결제한 금액이 전액 환불됩니다.' : '결제 전이라 불이익이 없습니다.'}</div>`}
+    ${late ? `<div class="note bad">시작 24시간 이내 직전 취소입니다. ${paid ? '내 보증금은 돌려받지 못하고, ' : ''}경고 1회가 기록됩니다 (3회 쌓이면 7일 동안 매칭 제한). 상대의 보증금은 그대로 돌려줍니다.</div>` : `<div class="note good">${paid ? '맡긴 보증금을 그대로 돌려받습니다.' : '보증금을 맡기기 전이라 불이익이 없습니다.'}</div>`}
     <div class="row"><button class="btn ghost sp" data-act="close">유지하기</button><button class="btn red sp" data-act="cancelGo">취소하기</button></div>`;
 };
 A.cancelGo = () => { const r = F.cancel(st, ui.sheet.id, st.meId, now()); done(r, r.ok && r.strike ? '취소했습니다. 경고 1회가 기록되었습니다.' : '취소했습니다.', true); };
