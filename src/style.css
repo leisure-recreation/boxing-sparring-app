@@ -22,7 +22,7 @@ body { background: var(--bg); color: var(--ink); font: 400 14px/1.55 var(--f-bod
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.app { max-width: 460px; min-height: 100vh; margin: 0 auto; background: var(--surface); display: flex; flex-direction: column; position: relative; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.app { max-width: 460px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; background: var(--surface); display: flex; flex-direction: column; position: relative; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 @media (max-width: 480px) { .app { border: 0; } }
 
 /* 상단 바 */
@@ -60,7 +60,7 @@ details summary { cursor: pointer; }
 .seg button { background: none; border: 0; color: inherit; padding: 4px 7px; border-radius: 4px; font-size: 12px; opacity: .8; }
 .seg button[aria-pressed="true"] { background: var(--bar-ink); color: var(--bar); opacity: 1; font-weight: 700; }
 
-main { flex: 1; padding: 16px max(16px, env(safe-area-inset-left, 0px)) 96px; display: flex; flex-direction: column; gap: 14px; }
+main { flex: 1; padding: 16px max(16px, env(safe-area-inset-left, 0px)) calc(72px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
 h1, h2, h3 { margin: 0; line-height: 1.3; text-wrap: balance; }
 h1 { font: 400 26px/1.25 var(--f-display); }
 h2 { font-size: 15px; font-weight: 700; }
@@ -148,7 +148,7 @@ input[type=range] { width: 100%; accent-color: var(--red); }
 
 /* 시트(모달) */
 .scrim { position: fixed; inset: 0; background: rgba(10,12,16,.5); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { background: var(--surface); width: min(100%, 460px); max-height: 92vh; overflow-y: auto; border-radius: 10px 10px 0 0; padding: 16px max(16px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.sheet { background: var(--surface); width: min(100%, 460px); max-height: 92vh; max-height: 92dvh; overflow-y: auto; border-radius: 10px 10px 0 0; padding: 16px max(16px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
 .sheet > * { flex-shrink: 0; }
 .sheet-h { display: flex; align-items: center; gap: 8px; } .sheet-h h2 { flex: 1; font: 400 20px/1.2 var(--f-display); }
 .x { background: none; border: 0; font-size: 22px; line-height: 1; color: var(--sub); padding: 2px 6px; }
@@ -170,3 +170,13 @@ input[type=range] { width: 100%; accent-color: var(--red); }
 .demo ol.flow li { display: flex; align-items: center; gap: 8px; counter-increment: st; }
 .demo ol.flow li::before { content: counter(st); font-variant-numeric: tabular-nums; font-size: 12px; width: 14px; color: var(--sub); text-align: right; flex: none; }
 .demo ol.flow li .btn { flex: none; } .demo ol.flow li .sub { min-width: 0; }
+
+/* 좁은 휴대폰(약 380px 이하): 머리줄이 두 줄로 깨지지 않게 이름은 한 줄로, '가칭 · 시연용'은 숨기고 버튼 간격을 줄인다 */
+.brand { white-space: nowrap; }
+@media (max-width: 380px) {
+  .top { gap: 6px; }
+  .brand { font-size: 19px; }
+  .brand small { display: none; }
+  .help { padding: 4px 6px; font-size: 11.5px; }
+  .seg button { padding: 4px 5px; font-size: 11.5px; }
+}
